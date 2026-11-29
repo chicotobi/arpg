@@ -228,6 +228,7 @@ window.addEventListener('pointerup', releaseControl);
 window.addEventListener('pointercancel', releaseControl);
 document.querySelector('#again').addEventListener('click', reset);
 window.addEventListener('contextmenu', event => event.preventDefault());
+window.addEventListener('dblclick', event => event.preventDefault());
 
 reset();
 requestAnimationFrame(frame);
