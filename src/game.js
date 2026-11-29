@@ -1,0 +1,233 @@
+import { getWaveConfig, getWaveNumber } from './config.js';
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+const HEALTH_MAX = 5;
+const PLAYER_SPEED = 72;
+const FIREBALL_SPEED = 145;
+const heldDirections = new Set();
+const keysByPointer = new Map();
+const grass = Array.from({ length: 180 }, () => [Math.random() * W | 0, Math.random() * H | 0]);
+let player;
+let monsters;
+let fireballs;
+let elapsed;
+let spawnTimer;
+let defeated;
+let lastTime = 0;
+let score;
+
+function reset() {
+  player = { x: W / 2, y: H * 0.64, health: HEALTH_MAX, hurtTimer: 0 };
+  monsters = [];
+  fireballs = [];
+  elapsed = 0;
+  spawnTimer = 0.35;
+  defeated = false;
+  score = 0;
+  heldDirections.clear();
+  keysByPointer.clear();
+  document.querySelector('#again').style.display = 'none';
+  document.querySelectorAll('.control.held').forEach(button => button.classList.remove('held'));
+}
+
+function drawWizard(x, y) {
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10, 12, 8);
+  ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7, 16, 5);
+  ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5, 10, 8);
+  ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 4, y - 3, 8, 5);
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillRect(x + 2, y - 2, 2, 2);
+  ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3, 10, 3);
+  ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
+}
+
+function drawMonster(monster) {
+  const { x, y } = monster;
+  const colors = monster.elite
+    ? ['#782c62', '#c34b91', '#f28dc2']
+    : ['#206b3a', '#319b50', '#86dc63'];
+  ctx.fillStyle = colors[0]; ctx.fillRect(x - 11, y - 2, 22, 10);
+  ctx.fillStyle = colors[1]; ctx.fillRect(x - 9, y - 8, 18, 12);
+  ctx.fillStyle = colors[2]; ctx.fillRect(x - 6, y - 6, 12, 6);
+  ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
+  ctx.fillStyle = colors[0]; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
+  if (monster.maxHp > 1) {
+    ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 8, y - 13, 16, 2);
+    ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 8, y - 13, 16 * monster.hp / monster.maxHp, 2);
+  }
+}
+
+function spawnMonster() {
+  const edge = Math.random() * 4 | 0;
+  let x;
+  let y;
+  if (edge === 0) { x = Math.random() * W; y = -12; }
+  else if (edge === 1) { x = W + 12; y = Math.random() * H; }
+  else if (edge === 2) { x = Math.random() * W; y = H + 12; }
+  else { x = -12; y = Math.random() * H; }
+
+  const waveConfig = getWaveConfig(getWaveNumber(elapsed));
+  const maxHp = Math.random() < waveConfig.eliteChance ? 2 : 1;
+  monsters.push({ x, y, hp: maxHp, maxHp, elite: maxHp > 1, hitTimer: 0 });
+}
+
+function castFireball(targetX, targetY) {
+  if (defeated) return;
+  const dx = targetX - player.x;
+  const dy = targetY - player.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  fireballs.push({
+    x: player.x, y: player.y,
+    vx: dx / distance * FIREBALL_SPEED,
+    vy: dy / distance * FIREBALL_SPEED,
+    life: 1.4,
+  });
+}
+
+function endGame() {
+  defeated = true;
+  document.querySelector('#again').style.display = 'block';
+}
+
+function update(dt) {
+  if (defeated) return;
+  elapsed += dt;
+  const waveConfig = getWaveConfig(getWaveNumber(elapsed));
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnMonster();
+    spawnTimer += waveConfig.spawnInterval;
+  }
+
+  const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
+  const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
+  const length = Math.hypot(dx, dy) || 1;
+  player.x = Math.max(10, Math.min(W - 10, player.x + dx / length * PLAYER_SPEED * dt));
+  player.y = Math.max(14, Math.min(H - 12, player.y + dy / length * PLAYER_SPEED * dt));
+  player.hurtTimer = Math.max(0, player.hurtTimer - dt);
+
+  for (const monster of monsters) {
+    const mx = player.x - monster.x;
+    const my = player.y - monster.y;
+    const distance = Math.hypot(mx, my) || 1;
+    const speed = waveConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
+    monster.x += mx / distance * speed * dt;
+    monster.y += my / distance * speed * dt;
+    monster.hitTimer = Math.max(0, monster.hitTimer - dt);
+    if (distance < 15 && player.hurtTimer <= 0) {
+      player.health--;
+      player.hurtTimer = 0.85;
+      if (player.health <= 0) endGame();
+    }
+  }
+
+  for (const ball of fireballs) {
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    ball.life -= dt;
+    for (const monster of monsters) {
+      if (monster.hitTimer <= 0 && Math.hypot(ball.x - monster.x, ball.y - monster.y) < 12) {
+        monster.hp--;
+        monster.hitTimer = 0.12;
+        ball.life = 0;
+        if (monster.hp <= 0) score++;
+        break;
+      }
+    }
+  }
+  monsters = monsters.filter(monster => monster.hp > 0);
+  fireballs = fireballs.filter(ball => ball.life > 0 && ball.x > -8 && ball.x < W + 8 && ball.y > -8 && ball.y < H + 8);
+}
+
+function draw() {
+  ctx.fillStyle = '#56bd58'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3e9e49';
+  for (const [x, y] of grass) ctx.fillRect(x, y, 1, 1);
+  ctx.strokeStyle = '#347d43'; ctx.lineWidth = 2; ctx.strokeRect(3, 3, W - 6, H - 6);
+  for (const monster of monsters) drawMonster(monster);
+  if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) drawWizard(player.x, player.y);
+  for (const ball of fireballs) {
+    ctx.fillStyle = '#ff832e'; ctx.fillRect(ball.x - 4, ball.y - 4, 8, 8);
+    ctx.fillStyle = '#ffe45c'; ctx.fillRect(ball.x - 2, ball.y - 2, 4, 4);
+  }
+
+  const currentWave = getWaveNumber(elapsed);
+  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
+  ctx.textAlign = 'left'; ctx.fillText(`WAVE ${currentWave}`, 10, 9);
+  ctx.textAlign = 'right'; ctx.fillText(`SLIMES ${score}`, W - 10, 9);
+  ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
+  for (let i = 0; i < HEALTH_MAX; i++) {
+    ctx.fillStyle = i < player.health ? '#e95143' : '#593f3a';
+    ctx.fillRect(27 + i * 10, 23, 7, 6);
+  }
+  if (defeated) {
+    ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('GAME OVER', W / 2, H / 2 - 30);
+    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
+    ctx.fillText(`WAVE ${currentWave}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
+    ctx.textAlign = 'left';
+  }
+}
+
+function frame(now) {
+  const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+canvas.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  if (defeated) return;
+  const bounds = canvas.getBoundingClientRect();
+  castFireball(
+    (event.clientX - bounds.left) * W / bounds.width,
+    (event.clientY - bounds.top) * H / bounds.height,
+  );
+});
+
+const keyDirections = {
+  ArrowUp: 'up', w: 'up', W: 'up',
+  ArrowLeft: 'left', a: 'left', A: 'left',
+  ArrowRight: 'right', d: 'right', D: 'right',
+  ArrowDown: 'down', s: 'down', S: 'down',
+};
+window.addEventListener('keydown', event => {
+  const direction = keyDirections[event.key];
+  if (direction) { event.preventDefault(); heldDirections.add(direction); }
+  if (event.key === ' ' && defeated) reset();
+});
+window.addEventListener('keyup', event => {
+  const direction = keyDirections[event.key];
+  if (direction) heldDirections.delete(direction);
+});
+
+document.querySelectorAll('[data-direction]').forEach(button => {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    const direction = button.dataset.direction;
+    heldDirections.add(direction);
+    keysByPointer.set(event.pointerId, { direction, button });
+    button.classList.add('held');
+  });
+});
+
+function releaseControl(event) {
+  const control = keysByPointer.get(event.pointerId);
+  if (!control) return;
+  heldDirections.delete(control.direction);
+  control.button.classList.remove('held');
+  keysByPointer.delete(event.pointerId);
+}
+window.addEventListener('pointerup', releaseControl);
+window.addEventListener('pointercancel', releaseControl);
+document.querySelector('#again').addEventListener('click', reset);
+window.addEventListener('contextmenu', event => event.preventDefault());
+
+reset();
+requestAnimationFrame(frame);
