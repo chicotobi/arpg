@@ -1,67 +1,171 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Little Wizard</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#245c32;touch-action:none}canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:none}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#183b2c">
+  <title>Little Wizard</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: #183b2c;
+      color: #fff4d6;
+      font-family: system-ui, sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #game { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+    .controls { position: fixed; inset: auto 0 0; height: 40vh; pointer-events: none; }
+    .pad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 142px; height: 142px; pointer-events: auto; }
+    .control {
+      display: grid; place-items: center; position: absolute; border: 2px solid #fff4d6a8;
+      color: #fff4d6; background: #173c2dcc; box-shadow: 0 3px 0 #102b20;
+      font: 700 22px/1 system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+      touch-action: none; user-select: none;
+    }
+    .direction { width: 48px; height: 48px; border-radius: 14px; }
+    .up { left: 47px; top: 0; } .left { left: 0; top: 47px; }
+    .right { right: 0; top: 47px; } .down { left: 47px; bottom: 0; }
+    .fire {
+      right: max(22px, env(safe-area-inset-right)); bottom: max(27px, env(safe-area-inset-bottom));
+      width: 82px; height: 82px; border-radius: 50%; background: #a94232e8;
+      font-size: 13px; letter-spacing: .04em; pointer-events: auto;
+    }
+    .control:active, .control.held { filter: brightness(1.35); transform: translateY(2px); }
+    #again { position: fixed; left: 50%; top: 64%; transform: translate(-50%, -50%); display: none;
+      border: 2px solid #fff4d6; border-radius: 12px; padding: 12px 22px; color: #fff4d6;
+      background: #a94232; font: 700 16px system-ui; touch-action: manipulation; }
+    @media (max-height: 420px) {
+      .controls { height: 55vh; }
+      .pad { transform: scale(.78); transform-origin: bottom left; }
+      .fire { transform: scale(.82); transform-origin: bottom right; }
+    }
+  </style>
 </head>
 <body>
-<canvas id="game" width="320" height="180" aria-label="Little Wizard action game"></canvas>
-<script>
-// Tiny pixel-art action RPG. Everything is drawn on this one canvas.
-const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
-ctx.imageSmoothingEnabled=false;
-const W=320,H=180;
-const palette={'.':null,B:'#3158bd',b:'#203b86',C:'#55aaff',S:'#f2c84b',s:'#945a32',w:'#fff4d6',g:'#76513a',G:'#319b50',L:'#86dc63',D:'#206b3a',R:'#c94b46',r:'#843b41',Y:'#ffe45c',O:'#ff832e',K:'#302d43'};
-const sprites={
- wizard:['....BB......','...BBBB.....','..BBBBBB....','.BBBBBBBB...','..BwwwwB....','..BwwwwB..s.','...wwww...ss','...wKw......','..wwwww.....','...gsg......','..g.s.g.....','....s.......'],
- slime:['....GG....','..GGGGGG..','.GGLLLLGG.','GGLLLLLLGG','GGLLKLLLGG','GGLLLLLLGG','.GGGGGGGG.','..GGGGGG..'],
- goblin:['...GGGG.....','..GGGGGGG...','.GGLLGGLLG..','.GGGGGGGGG..','..GKKGGKKG..','..GGGGGGG...','...GGRG.....','..RRRRRRR...','..R.RRR.R...','...R...R....','..R.....R...','...........'],
- skeleton:['...wwww.....','..wwwwww....','.wKKwwKKw...','.wwwwwwww...','..wKwwKw....','...wwww.....','..wwwwww....','.wwwwwwww...','..w.w..w....','..w.w..w....','.w..w..w....','............'],
- fire:['..OO..','.OYYO.','OYYYYO','OYYYYO','.OYYO.','..OO..']
-};
-// Make a stable patch of grass pixels once, so it doesn't flicker between frames.
-let grass=[];for(let i=0;i<95;i++)grass.push([Math.random()*W|0,Math.random()*H|0]);
-let player,monsters,shots,score,dead,elapsed,spawnTimer,fireTimer,invuln,lastDir;
-const keys={},pointers=new Map(),firePointers=new Set();let joy=null,fireKey=false;
-function reset(){player={x:W/2,y:H/2,hp:5};monsters=[];shots=[];score=0;dead=false;elapsed=0;spawnTimer=1;fireTimer=0;invuln=0;lastDir={x:0,y:-1};joy=null;firePointers.clear();}
-reset();
-function sprite(name,x,y,flash=false){let rows=sprites[name],pal=palette;for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){let c=rows[j][i];if(c!=='.') {ctx.fillStyle=flash?'#fff':pal[c];ctx.fillRect(Math.round(x-rows[i].length/2+i),Math.round(y-rows.length/2+j),1,1)}}}
-function nearest(){let best=null,d=Infinity;for(const m of monsters){let n=Math.hypot(m.x-player.x,m.y-player.y);if(n<d){best=m;d=n}}return best}
-function shoot(){if(dead||fireTimer>0)return;let m=nearest(),dx=m?m.x-player.x:lastDir.x,dy=m?m.y-player.y:lastDir.y,n=Math.hypot(dx,dy)||1;shots.push({x:player.x,y:player.y,vx:dx/n*150,vy:dy/n*150});fireTimer=.4}
-function spawn(){let side=Math.random()*4|0,x,y;if(side===0){x=Math.random()*W;y=-8}else if(side===1){x=W+8;y=Math.random()*H}else if(side===2){x=Math.random()*W;y=H+8}else{x=-8;y=Math.random()*H}
- let kind=['slime','goblin','skeleton'][Math.random()*3|0],data={slime:[1,25],goblin:[2,38],skeleton:[3,50]}[kind];monsters.push({kind,x,y,hp:data[0],speed:data[1],flash:0});}
-function moveInput(){let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(joy){x+=joy.dx;y+=joy.dy}let n=Math.hypot(x,y);if(n>1){x/=n;y/=n}return{x,y}}
-function update(dt){if(dead)return;elapsed+=dt;fireTimer=Math.max(0,fireTimer-dt);invuln=Math.max(0,invuln-dt);
- let v=moveInput(),n=Math.hypot(v.x,v.y);if(n){player.x+=v.x/n*60*dt;player.y+=v.y/n*60*dt;lastDir={x:v.x/n,y:v.y/n}}
- player.x=Math.max(7,Math.min(W-7,player.x));player.y=Math.max(7,Math.min(H-7,player.y));
- if((firePointers.size||fireKey)&&fireTimer<=0)shoot();
- spawnTimer-=dt;if(spawnTimer<=0){spawn();spawnTimer=Math.max(.5,1.5-elapsed/100)}
- for(const m of monsters){let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy)||1;m.x+=dx/d*m.speed*dt;m.y+=dy/d*m.speed*dt;m.flash=Math.max(0,m.flash-dt);if(d<10){if(invuln<=0){player.hp--;invuln=1;if(player.hp<=0)dead=true}m.hp=0}}
- for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;for(const m of monsters){if(m.hp>0&&Math.hypot(m.x-s.x,m.y-s.y)<9){m.hp--;m.flash=.1;s.x=-999;if(m.hp<=0)score++;break}}}
- monsters=monsters.filter(m=>m.hp>0);shots=shots.filter(s=>s.x>=-5&&s.x<=W+5&&s.y>=-5&&s.y<=H+5);
-}
-function draw(){ctx.fillStyle='#56bd58';ctx.fillRect(0,0,W,H);ctx.fillStyle='#3e9e49';for(const p of grass)ctx.fillRect(p[0],p[1],1,1);
- // The joystick appears only while its pointer is held; FIRE stays visible.
- if(joy){ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(joy.baseX,joy.baseY,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(joy.baseX+joy.dx*18,joy.baseY+joy.dy*18,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
- for(const m of monsters)sprite(m.kind,m.x,m.y,m.flash>0);for(const s of shots)sprite('fire',s.x,s.y);
- if(!invuln||Math.floor(performance.now()/90)%2===0)sprite('wizard',player.x,player.y);
- ctx.fillStyle='#fff4d6';ctx.font='10px monospace';ctx.textBaseline='top';ctx.fillText('♥ '.repeat(player.hp),5,5);ctx.textAlign='right';ctx.fillText('SCORE '+score,W-6,5);ctx.textAlign='left';
- ctx.globalAlpha=.85;ctx.fillStyle='#a94232';ctx.beginPath();ctx.arc(W-30,H-30,22,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff4d6';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FIRE',W-30,H-30);ctx.textAlign='left';
- if(dead){ctx.fillStyle='rgba(20,35,30,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffe45c';ctx.font='bold 20px monospace';ctx.fillText('GAME OVER',W/2,67);ctx.fillStyle='#fff';ctx.font='11px monospace';ctx.fillText('Score: '+score,W/2,91);ctx.fillText('Tap to restart',W/2,111);ctx.textAlign='left'}
-}
-let previous=0;function frame(now){let dt=Math.min((now-previous)/1000,.05);previous=now;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-function point(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);if(dead){reset();return}let p=point(e);if(p.x>W-62&&p.y>H-62){firePointers.add(e.pointerId);shoot();pointers.set(e.pointerId,'fire')}else if(p.x<W*.58){joy={id:e.pointerId,baseX:p.x,baseY:p.y,dx:0,dy:0};pointers.set(e.pointerId,'joy')}});
-canvas.addEventListener('pointermove',e=>{let role=pointers.get(e.pointerId);if(role==='joy'&&joy&&joy.id===e.pointerId){let p=point(e),dx=p.x-joy.baseX,dy=p.y-joy.baseY,d=Math.hypot(dx,dy)||1;joy.dx=dx/Math.max(24,d);joy.dy=dy/Math.max(24,d)}});
-function release(e){let role=pointers.get(e.pointerId);if(role==='joy'&&joy&&joy.id===e.pointerId)joy=null;if(role==='fire')firePointers.delete(e.pointerId);pointers.delete(e.pointerId)}
-canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
-window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true;if(e.code==='Space'){fireKey=true;shoot()}});
-window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;if(e.code==='Space')fireKey=false});
-window.addEventListener('contextmenu',e=>e.preventDefault());
-</script>
+  <canvas id="game" width="320" height="180" aria-label="Little Wizard game arena"></canvas>
+  <div class="controls" aria-label="Touch controls">
+    <div class="pad" aria-label="Move wizard">
+      <button class="control direction up" data-direction="up" aria-label="Move up">▲</button>
+      <button class="control direction left" data-direction="left" aria-label="Move left">◀</button>
+      <button class="control direction right" data-direction="right" aria-label="Move right">▶</button>
+      <button class="control direction down" data-direction="down" aria-label="Move down">▼</button>
+    </div>
+    <button class="control fire" id="fire" aria-label="Cast fireball">FIRE</button>
+  </div>
+  <button id="again" aria-label="Play again">PLAY AGAIN</button>
+  <script>
+    const canvas = document.querySelector('#game');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const heldDirections = new Set();
+    const keysByPointer = new Map();
+    const grass = Array.from({ length: 95 }, () => [Math.random() * W | 0, Math.random() * H | 0]);
+    let player, monster, fireballs, defeated, lastTime = 0;
+
+    function reset() {
+      player = { x: 72, y: 94 };
+      monster = { x: 244, y: 88, alive: true };
+      fireballs = [];
+      defeated = false;
+      heldDirections.clear();
+      document.querySelector('#again').style.display = 'none';
+      document.querySelectorAll('.control.held').forEach(button => button.classList.remove('held'));
+    }
+    reset();
+
+    function drawWizard(x, y) {
+      ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10, 12, 8);
+      ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7, 16, 5);
+      ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5, 10, 8);
+      ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 4, y - 3, 8, 5);
+      ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillRect(x + 2, y - 2, 2, 2);
+      ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3, 10, 3);
+      ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
+    }
+    function drawMonster() {
+      if (!monster.alive) return;
+      const x = monster.x, y = monster.y;
+      ctx.fillStyle = '#206b3a'; ctx.fillRect(x - 11, y - 2, 22, 10);
+      ctx.fillStyle = '#319b50'; ctx.fillRect(x - 9, y - 8, 18, 12);
+      ctx.fillStyle = '#86dc63'; ctx.fillRect(x - 6, y - 6, 12, 6);
+      ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
+      ctx.fillStyle = '#173c2d'; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
+    }
+    function castFireball() {
+      if (defeated || fireballs.length) return;
+      const dx = monster.x - player.x, dy = monster.y - player.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      fireballs.push({ x: player.x, y: player.y, vx: dx / distance * 125, vy: dy / distance * 125 });
+    }
+    function update(dt) {
+      if (defeated) return;
+      let dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
+      let dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
+      const length = Math.hypot(dx, dy) || 1;
+      player.x = Math.max(10, Math.min(W - 10, player.x + dx / length * 72 * dt));
+      player.y = Math.max(14, Math.min(H - 12, player.y + dy / length * 72 * dt));
+      for (const ball of fireballs) {
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        if (monster.alive && Math.hypot(ball.x - monster.x, ball.y - monster.y) < 12) {
+          monster.alive = false;
+          defeated = true;
+          document.querySelector('#again').style.display = 'block';
+        }
+      }
+      fireballs = fireballs.filter(ball => ball.x > -8 && ball.x < W + 8 && ball.y > -8 && ball.y < H + 8);
+    }
+    function draw() {
+      ctx.fillStyle = '#56bd58'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#3e9e49';
+      for (const [x, y] of grass) ctx.fillRect(x, y, 1, 1);
+      ctx.strokeStyle = '#347d43'; ctx.lineWidth = 2; ctx.strokeRect(3, 3, W - 6, H - 6);
+      drawMonster();
+      drawWizard(player.x, player.y);
+      for (const ball of fireballs) {
+        ctx.fillStyle = '#ff832e'; ctx.fillRect(ball.x - 4, ball.y - 4, 8, 8);
+        ctx.fillStyle = '#ffe45c'; ctx.fillRect(ball.x - 2, ball.y - 2, 4, 4);
+      }
+      ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
+      ctx.fillText('WIZARD', 12, 10); ctx.textAlign = 'right';
+      ctx.fillText(monster.alive ? 'SLIME' : 'DEFEATED!', W - 12, 10); ctx.textAlign = 'left';
+      if (defeated) {
+        ctx.fillStyle = 'rgba(20,35,30,.55)'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('VICTORY!', W / 2, H / 2 - 20); ctx.textAlign = 'left';
+      }
+    }
+    function frame(now) {
+      const dt = Math.min((now - lastTime) / 1000, .05); lastTime = now;
+      update(dt); draw(); requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    document.querySelectorAll('[data-direction]').forEach(button => {
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        const direction = button.dataset.direction;
+        heldDirections.add(direction); keysByPointer.set(event.pointerId, { direction, button });
+        button.classList.add('held');
+      });
+    });
+    function releaseControl(event) {
+      const control = keysByPointer.get(event.pointerId);
+      if (!control) return;
+      heldDirections.delete(control.direction); control.button.classList.remove('held');
+      keysByPointer.delete(event.pointerId);
+    }
+    window.addEventListener('pointerup', releaseControl);
+    window.addEventListener('pointercancel', releaseControl);
+    document.querySelector('#fire').addEventListener('pointerdown', event => {
+      event.preventDefault(); castFireball();
+    });
+    document.querySelector('#again').addEventListener('click', reset);
+    window.addEventListener('contextmenu', event => event.preventEvent());
+  </script>
 </body>
 </html>
