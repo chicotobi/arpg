@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#183b2c">
   <title>Little Wizard</title>
   <style>
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body {
+      height: 100vh;
+      height: 100dvh;
       background: #183b2c;
       color: #fff4d6;
       font-family: system-ui, sans-serif;
@@ -16,8 +18,18 @@
       user-select: none;
       -webkit-user-select: none;
     }
-    #game { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
-    .controls { position: fixed; inset: auto 0 0; height: 40vh; pointer-events: none; }
+    #game {
+      display: block;
+      position: fixed;
+      left: 50%; top: 50%;
+      width: min(100vw, 56.25vh);
+      height: min(100vh, 177.7778vw);
+      width: min(100vw, 56.25dvh);
+      height: min(100dvh, 177.7778vw);
+      transform: translate(-50%, -50%);
+      image-rendering: pixelated;
+    }
+    .controls { position: fixed; inset: auto 0 0; height: 40vh; height: 40dvh; pointer-events: none; }
     .pad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 142px; height: 142px; pointer-events: auto; }
     .control {
       display: grid; place-items: center; position: absolute; border: 2px solid #fff4d6a8;
@@ -34,18 +46,18 @@
       font-size: 13px; letter-spacing: .04em; pointer-events: auto;
     }
     .control:active, .control.held { filter: brightness(1.35); transform: translateY(2px); }
-    #again { position: fixed; left: 50%; top: 64%; transform: translate(-50%, -50%); display: none;
+    #again { position: fixed; left: 50%; top: 57%; transform: translate(-50%, -50%); display: none;
       border: 2px solid #fff4d6; border-radius: 12px; padding: 12px 22px; color: #fff4d6;
       background: #a94232; font: 700 16px system-ui; touch-action: manipulation; }
     @media (max-height: 420px) {
-      .controls { height: 55vh; }
+      .controls { height: 55vh; height: 55dvh; }
       .pad { transform: scale(.78); transform-origin: bottom left; }
       .fire { transform: scale(.82); transform-origin: bottom right; }
     }
   </style>
 </head>
 <body>
-  <canvas id="game" width="320" height="180" aria-label="Little Wizard game arena"></canvas>
+  <canvas id="game" width="180" height="320" aria-label="Little Wizard game arena"></canvas>
   <div class="controls" aria-label="Touch controls">
     <div class="pad" aria-label="Move wizard">
       <button class="control direction up" data-direction="up" aria-label="Move up">▲</button>
@@ -62,12 +74,12 @@
     const W = canvas.width, H = canvas.height;
     const heldDirections = new Set();
     const keysByPointer = new Map();
-    const grass = Array.from({ length: 95 }, () => [Math.random() * W | 0, Math.random() * H | 0]);
+    const grass = Array.from({ length: 180 }, () => [Math.random() * W | 0, Math.random() * H | 0]);
     let player, monster, fireballs, defeated, lastTime = 0;
 
     function reset() {
-      player = { x: 72, y: 94 };
-      monster = { x: 244, y: 88, alive: true };
+      player = { x: 54, y: 205 };
+      monster = { x: 126, y: 112, alive: true };
       fireballs = [];
       defeated = false;
       heldDirections.clear();
@@ -165,7 +177,7 @@
       event.preventDefault(); castFireball();
     });
     document.querySelector('#again').addEventListener('click', reset);
-    window.addEventListener('contextmenu', event => event.preventEvent());
+    window.addEventListener('contextmenu', event => event.preventDefault());
   </script>
 </body>
 </html>
