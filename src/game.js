@@ -19,8 +19,19 @@ let defeated;
 let lastTime = 0;
 let score;
 
+function xpNeededForLevel(level) {
+  return 5 + (level - 1) * 3;
+}
+
 function reset() {
-  player = { x: W / 2, y: H * 0.64, health: HEALTH_MAX, hurtTimer: 0 };
+  player = {
+    x: W / 2,
+    y: H * 0.64,
+    health: HEALTH_MAX,
+    hurtTimer: 0,
+    level: 1,
+    xp: 0,
+  };
   monsters = [];
   fireballs = [];
   elapsed = 0;
@@ -91,6 +102,17 @@ function endGame() {
   document.querySelector('#again').style.display = 'block';
 }
 
+function gainXp(amount) {
+  player.xp += amount;
+  let xpNeeded = xpNeededForLevel(player.level);
+  while (player.xp >= xpNeeded) {
+    player.xp -= xpNeeded;
+    player.level++;
+    player.health = HEALTH_MAX;
+    xpNeeded = xpNeededForLevel(player.level);
+  }
+}
+
 function update(dt) {
   if (defeated) return;
   elapsed += dt;
@@ -132,7 +154,10 @@ function update(dt) {
         monster.hp--;
         monster.hitTimer = 0.12;
         ball.life = 0;
-        if (monster.hp <= 0) score++;
+        if (monster.hp <= 0) {
+          score++;
+          gainXp(monster.elite ? 3 : 1);
+        }
         break;
       }
     }
@@ -156,18 +181,25 @@ function draw() {
   const currentWave = getWaveNumber(elapsed);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
   ctx.textAlign = 'left'; ctx.fillText(`WAVE ${currentWave}`, 10, 9);
-  ctx.textAlign = 'right'; ctx.fillText(`SLIMES ${score}`, W - 10, 9);
+  ctx.textAlign = 'right'; ctx.fillText(`LV ${player.level}`, W - 10, 9);
   ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
   for (let i = 0; i < HEALTH_MAX; i++) {
     ctx.fillStyle = i < player.health ? '#e95143' : '#593f3a';
     ctx.fillRect(27 + i * 10, 23, 7, 6);
   }
+
+  const xpNeeded = xpNeededForLevel(player.level);
+  ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, W - 20, 5);
+  ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (W - 20) * player.xp / xpNeeded, 5);
+  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
+  ctx.textAlign = 'right'; ctx.fillText(`XP ${player.xp}/${xpNeeded}`, W - 10, 42);
+
   if (defeated) {
     ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
     ctx.fillText('GAME OVER', W / 2, H / 2 - 30);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`WAVE ${currentWave}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
+    ctx.fillText(`WAVE ${currentWave}  •  LV ${player.level}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
     ctx.textAlign = 'left';
   }
 }
