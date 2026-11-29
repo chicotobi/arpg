@@ -28,6 +28,7 @@
       height: min(100dvh, 177.7778vw);
       transform: translate(-50%, -50%);
       image-rendering: pixelated;
+      touch-action: none;
     }
     .controls { position: fixed; inset: auto 0 0; height: 40vh; height: 40dvh; pointer-events: none; }
     .pad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 142px; height: 142px; pointer-events: auto; }
@@ -40,11 +41,6 @@
     .direction { width: 48px; height: 48px; border-radius: 14px; }
     .up { left: 47px; top: 0; } .left { left: 0; top: 47px; }
     .right { right: 0; top: 47px; } .down { left: 47px; bottom: 0; }
-    .fire {
-      right: max(22px, env(safe-area-inset-right)); bottom: max(27px, env(safe-area-inset-bottom));
-      width: 82px; height: 82px; border-radius: 50%; background: #a94232e8;
-      font-size: 13px; letter-spacing: .04em; pointer-events: auto;
-    }
     .control:active, .control.held { filter: brightness(1.35); transform: translateY(2px); }
     #again { position: fixed; left: 50%; top: 57%; transform: translate(-50%, -50%); display: none;
       border: 2px solid #fff4d6; border-radius: 12px; padding: 12px 22px; color: #fff4d6;
@@ -52,20 +48,18 @@
     @media (max-height: 420px) {
       .controls { height: 55vh; height: 55dvh; }
       .pad { transform: scale(.78); transform-origin: bottom left; }
-      .fire { transform: scale(.82); transform-origin: bottom right; }
     }
   </style>
 </head>
 <body>
-  <canvas id="game" width="180" height="320" aria-label="Little Wizard game arena"></canvas>
-  <div class="controls" aria-label="Touch controls">
+  <canvas id="game" width="180" height="320" aria-label="Little Wizard game arena. Tap the arena to cast a fireball at that location."></canvas>
+  <div class="controls" aria-label="Touch movement controls">
     <div class="pad" aria-label="Move wizard">
       <button class="control direction up" data-direction="up" aria-label="Move up">▲</button>
       <button class="control direction left" data-direction="left" aria-label="Move left">◀</button>
       <button class="control direction right" data-direction="right" aria-label="Move right">▶</button>
       <button class="control direction down" data-direction="down" aria-label="Move down">▼</button>
     </div>
-    <button class="control fire" id="fire" aria-label="Cast fireball">FIRE</button>
   </div>
   <button id="again" aria-label="Play again">PLAY AGAIN</button>
   <script>
@@ -106,9 +100,9 @@
       ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
       ctx.fillStyle = '#173c2d'; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
     }
-    function castFireball() {
-      if (defeated || fireballs.length) return;
-      const dx = monster.x - player.x, dy = monster.y - player.y;
+    function castFireball(targetX, targetY) {
+      if (defeated) return;
+      const dx = targetX - player.x, dy = targetY - player.y;
       const distance = Math.hypot(dx, dy) || 1;
       fireballs.push({ x: player.x, y: player.y, vx: dx / distance * 125, vy: dy / distance * 125 });
     }
@@ -156,6 +150,14 @@
     }
     requestAnimationFrame(frame);
 
+    canvas.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (defeated) return;
+      const bounds = canvas.getBoundingClientRect();
+      const targetX = (event.clientX - bounds.left) * W / bounds.width;
+      const targetY = (event.clientY - bounds.top) * H / bounds.height;
+      castFireball(targetX, targetY);
+    });
     document.querySelectorAll('[data-direction]').forEach(button => {
       button.addEventListener('pointerdown', event => {
         event.preventDefault();
@@ -173,9 +175,6 @@
     }
     window.addEventListener('pointerup', releaseControl);
     window.addEventListener('pointercancel', releaseControl);
-    document.querySelector('#fire').addEventListener('pointerdown', event => {
-      event.preventDefault(); castFireball();
-    });
     document.querySelector('#again').addEventListener('click', reset);
     window.addEventListener('contextmenu', event => event.preventDefault());
   </script>
