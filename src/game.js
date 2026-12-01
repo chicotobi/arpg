@@ -12,6 +12,16 @@ const FIREBALL_SPEED = 145;
 const heldDirections = new Set();
 const keysByPointer = new Map();
 const grass = Array.from({ length: 950 }, () => [Math.random() * WORLD_WIDTH, Math.random() * H]);
+const trees = Array.from({ length: 34 }, () => ({
+  x: 28 + Math.random() * (WORLD_WIDTH - 56),
+  y: 18 + Math.random() * (H - 36),
+  size: 0.8 + Math.random() * 0.45,
+}));
+const stones = Array.from({ length: 52 }, () => ({
+  x: 10 + Math.random() * (WORLD_WIDTH - 20),
+  y: 14 + Math.random() * (H - 28),
+  size: 0.7 + Math.random() * 0.6,
+}));
 let player;
 let monsters;
 let fireballs;
@@ -56,6 +66,32 @@ function drawWizard(x, y) {
   ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillRect(x + 2, y - 2, 2, 2);
   ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3, 10, 3);
   ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
+}
+
+function drawTree(tree) {
+  const { x, y, size } = tree;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#39743a'; ctx.fillRect(-8, 8, 16, 3);
+  ctx.fillStyle = '#5b3827'; ctx.fillRect(-3, 0, 6, 12);
+  ctx.fillStyle = '#75482d'; ctx.fillRect(-1, 2, 2, 8);
+  ctx.fillStyle = '#1f6538'; ctx.fillRect(-10, -5, 20, 12);
+  ctx.fillStyle = '#2c8545'; ctx.fillRect(-8, -10, 16, 12);
+  ctx.fillStyle = '#48a951'; ctx.fillRect(-4, -13, 9, 8);
+  ctx.restore();
+}
+
+function drawStone(stone) {
+  const { x, y, size } = stone;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#397b43'; ctx.fillRect(-6, 3, 12, 3);
+  ctx.fillStyle = '#777c78'; ctx.fillRect(-6, -2, 12, 6);
+  ctx.fillStyle = '#9b9e91'; ctx.fillRect(-4, -5, 8, 5);
+  ctx.fillStyle = '#c0bd9e'; ctx.fillRect(-2, -4, 4, 2);
+  ctx.restore();
 }
 
 function drawMonster(monster) {
@@ -185,6 +221,14 @@ function draw() {
   for (const [x, y] of grass) {
     const screenX = x - cameraX;
     if (screenX >= 0 && screenX < W) ctx.fillRect(screenX, y, 1, 1);
+  }
+  for (const tree of trees) {
+    const screenX = tree.x - cameraX;
+    if (screenX >= -16 && screenX < W + 16) drawTree({ ...tree, x: screenX });
+  }
+  for (const stone of stones) {
+    const screenX = stone.x - cameraX;
+    if (screenX >= -10 && screenX < W + 10) drawStone({ ...stone, x: screenX });
   }
   ctx.fillStyle = '#4a9f4d';
   ctx.fillRect(0, 8, W, 1);
