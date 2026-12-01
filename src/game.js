@@ -77,7 +77,11 @@ function drawMonster(monster) {
 function spawnMonster() {
   const waveConfig = getWaveConfig(getWaveNumber(elapsed));
   const maxHp = Math.random() < waveConfig.eliteChance ? 2 : 1;
-  const x = Math.min(WORLD_WIDTH - 12, player.x + 140 + Math.random() * 190);
+  // Spawn ahead of the player but inside the visible world, so enemies don't
+  // wait off-screen for the player to reach them before becoming noticeable.
+  const maxX = Math.min(WORLD_WIDTH - 12, cameraX + W - 20);
+  const minX = Math.min(player.x + 90, maxX);
+  const x = minX + Math.random() * (maxX - minX);
   monsters.push({
     x,
     y: 18 + Math.random() * (H - 36),
