@@ -4,12 +4,14 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
+const WORLD_WIDTH = 2400;
+const AGGRO_RANGE = 82;
 const HEALTH_MAX = 5;
 const PLAYER_SPEED = 72;
 const FIREBALL_SPEED = 145;
 const heldDirections = new Set();
 const keysByPointer = new Map();
-const grass = Array.from({ length: 180 }, () => [Math.random() * W | 0, Math.random() * H | 0]);
+const grass = Array.from({ length: 950 }, () => [Math.random() * WORLD_WIDTH, Math.random() * H]);
 let player;
 let monsters;
 let fireballs;
@@ -18,6 +20,7 @@ let spawnTimer;
 let defeated;
 let lastTime = 0;
 let score;
+let cameraX;
 
 function xpNeededForLevel(level) {
   return 5 + (level - 1) * 3;
@@ -25,8 +28,8 @@ function xpNeededForLevel(level) {
 
 function reset() {
   player = {
-    x: W / 2,
-    y: H * 0.64,
+    x: 24,
+    y: H * 0.58,
     health: HEALTH_MAX,
     hurtTimer: 0,
     level: 1,
@@ -38,6 +41,7 @@ function reset() {
   spawnTimer = 0.35;
   defeated = false;
   score = 0;
+  cameraX = 0;
   heldDirections.clear();
   keysByPointer.clear();
   document.querySelector('#again').style.display = 'none';
@@ -71,17 +75,18 @@ function drawMonster(monster) {
 }
 
 function spawnMonster() {
-  const edge = Math.random() * 4 | 0;
-  let x;
-  let y;
-  if (edge === 0) { x = Math.random() * W; y = -12; }
-  else if (edge === 1) { x = W + 12; y = Math.random() * H; }
-  else if (edge === 2) { x = Math.random() * W; y = H + 12; }
-  else { x = -12; y = Math.random() * H; }
-
   const waveConfig = getWaveConfig(getWaveNumber(elapsed));
   const maxHp = Math.random() < waveConfig.eliteChance ? 2 : 1;
-  monsters.push({ x, y, hp: maxHp, maxHp, elite: maxHp > 1, hitTimer: 0 });
+  const x = Math.min(WORLD_WIDTH - 12, player.x + 140 + Math.random() * 190);
+  monsters.push({
+    x,
+    y: 18 + Math.random() * (H - 36),
+    hp: maxHp,
+    maxHp,
+    elite: maxHp > 1,
+    hitTimer: 0,
+    aggro: false,
+  });
 }
 
 function castFireball(targetX, targetY) {
@@ -126,19 +131,23 @@ function update(dt) {
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
-  player.x = Math.max(10, Math.min(W - 10, player.x + dx / length * PLAYER_SPEED * dt));
+  player.x = Math.max(10, Math.min(WORLD_WIDTH - 10, player.x + dx / length * PLAYER_SPEED * dt));
   player.y = Math.max(14, Math.min(H - 12, player.y + dy / length * PLAYER_SPEED * dt));
+  cameraX = Math.max(0, Math.min(WORLD_WIDTH - W, player.x - W / 2));
   player.hurtTimer = Math.max(0, player.hurtTimer - dt);
 
   for (const monster of monsters) {
     const mx = player.x - monster.x;
     const my = player.y - monster.y;
     const distance = Math.hypot(mx, my) || 1;
-    const speed = waveConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
-    monster.x += mx / distance * speed * dt;
-    monster.y += my / distance * speed * dt;
+    if (!monster.aggro && distance <= AGGRO_RANGE) monster.aggro = true;
+    if (monster.aggro) {
+      const speed = waveConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
+      monster.x += mx / distance * speed * dt;
+      monster.y += my / distance * speed * dt;
+    }
     monster.hitTimer = Math.max(0, monster.hitTimer - dt);
-    if (distance < 15 && player.hurtTimer <= 0) {
+    if (monster.aggro && distance < 15 && player.hurtTimer <= 0) {
       player.health--;
       player.hurtTimer = 0.85;
       if (player.health <= 0) endGame();
@@ -163,19 +172,27 @@ function update(dt) {
     }
   }
   monsters = monsters.filter(monster => monster.hp > 0);
-  fireballs = fireballs.filter(ball => ball.life > 0 && ball.x > -8 && ball.x < W + 8 && ball.y > -8 && ball.y < H + 8);
+  fireballs = fireballs.filter(ball => ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < H + 8);
 }
 
 function draw() {
   ctx.fillStyle = '#56bd58'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#3e9e49';
-  for (const [x, y] of grass) ctx.fillRect(x, y, 1, 1);
-  ctx.strokeStyle = '#347d43'; ctx.lineWidth = 2; ctx.strokeRect(3, 3, W - 6, H - 6);
-  for (const monster of monsters) drawMonster(monster);
-  if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) drawWizard(player.x, player.y);
+  for (const [x, y] of grass) {
+    const screenX = x - cameraX;
+    if (screenX >= 0 && screenX < W) ctx.fillRect(screenX, y, 1, 1);
+  }
+  ctx.fillStyle = '#4a9f4d';
+  ctx.fillRect(0, 8, W, 1);
+  ctx.fillRect(0, H - 9, W, 1);
+  for (const monster of monsters) drawMonster(monster.x - cameraX, monster.y);
+  if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) {
+    drawWizard(player.x - cameraX, player.y);
+  }
   for (const ball of fireballs) {
-    ctx.fillStyle = '#ff832e'; ctx.fillRect(ball.x - 4, ball.y - 4, 8, 8);
-    ctx.fillStyle = '#ffe45c'; ctx.fillRect(ball.x - 2, ball.y - 2, 4, 4);
+    const screenX = ball.x - cameraX;
+    ctx.fillStyle = '#ff832e'; ctx.fillRect(screenX - 4, ball.y - 4, 8, 8);
+    ctx.fillStyle = '#ffe45c'; ctx.fillRect(screenX - 2, ball.y - 2, 4, 4);
   }
 
   const currentWave = getWaveNumber(elapsed);
@@ -217,7 +234,7 @@ canvas.addEventListener('pointerdown', event => {
   if (defeated) return;
   const bounds = canvas.getBoundingClientRect();
   castFireball(
-    (event.clientX - bounds.left) * W / bounds.width,
+    (event.clientX - bounds.left) * W / bounds.width + cameraX,
     (event.clientY - bounds.top) * H / bounds.height,
   );
 });

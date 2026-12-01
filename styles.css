@@ -15,10 +15,10 @@ body {
   position: fixed;
   left: 50%;
   top: 50%;
-  width: min(100vw, 56.25vh);
-  height: min(100vh, 177.7778vw);
-  width: min(100vw, 56.25dvh);
-  height: min(100dvh, 177.7778vw);
+  width: min(100vw, 177.7778vh);
+  height: min(100vh, 56.25vw);
+  width: min(100vw, 177.7778dvh);
+  height: min(100dvh, 56.25vw);
   transform: translate(-50%, -50%);
   image-rendering: pixelated;
   touch-action: none;
