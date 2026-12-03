@@ -233,7 +233,7 @@ function draw() {
   ctx.fillStyle = '#4a9f4d';
   ctx.fillRect(0, 8, W, 1);
   ctx.fillRect(0, H - 9, W, 1);
-  for (const monster of monsters) drawMonster(monster.x - cameraX, monster.y);
+  for (const monster of monsters) drawMonster({ ...monster, x: monster.x - cameraX });
   if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) {
     drawWizard(player.x - cameraX, player.y);
   }
