@@ -1,0 +1,51 @@
+export function drawWizard(ctx, x, y) {
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10, 12, 8);
+  ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7, 16, 5);
+  ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5, 10, 8);
+  ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 4, y - 3, 8, 5);
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillRect(x + 2, y - 2, 2, 2);
+  ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3, 10, 3);
+  ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
+}
+
+export function drawTree(ctx, tree) {
+  const { x, y, size } = tree;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#39743a'; ctx.fillRect(-8, 8, 16, 3);
+  ctx.fillStyle = '#5b3827'; ctx.fillRect(-3, 0, 6, 12);
+  ctx.fillStyle = '#75482d'; ctx.fillRect(-1, 2, 2, 8);
+  ctx.fillStyle = '#1f6538'; ctx.fillRect(-10, -5, 20, 12);
+  ctx.fillStyle = '#2c8545'; ctx.fillRect(-8, -10, 16, 12);
+  ctx.fillStyle = '#48a951'; ctx.fillRect(-4, -13, 9, 8);
+  ctx.restore();
+}
+
+export function drawStone(ctx, stone) {
+  const { x, y, size } = stone;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#397b43'; ctx.fillRect(-6, 3, 12, 3);
+  ctx.fillStyle = '#777c78'; ctx.fillRect(-6, -2, 12, 6);
+  ctx.fillStyle = '#9b9e91'; ctx.fillRect(-4, -5, 8, 5);
+  ctx.fillStyle = '#c0bd9e'; ctx.fillRect(-2, -4, 4, 2);
+  ctx.restore();
+}
+
+export function drawMonster(ctx, monster) {
+  const { x, y } = monster;
+  const colors = monster.elite
+    ? ['#782c62', '#c34b91', '#f28dc2']
+    : ['#206b3a', '#319b50', '#86dc63'];
+  ctx.fillStyle = colors[0]; ctx.fillRect(x - 11, y - 2, 22, 10);
+  ctx.fillStyle = colors[1]; ctx.fillRect(x - 9, y - 8, 18, 12);
+  ctx.fillStyle = colors[2]; ctx.fillRect(x - 6, y - 6, 12, 6);
+  ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
+  ctx.fillStyle = colors[0]; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
+  if (monster.maxHp > 1) {
+    ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 8, y - 13, 16, 2);
+    ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 8, y - 13, 16 * monster.hp / monster.maxHp, 2);
+  }
+}
