@@ -4,7 +4,7 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
-const WORLD_WIDTH = 2400;
+const WORLD_WIDTH = W;
 const AGGRO_RANGE = 82;
 const HEALTH_MAX = 5;
 const PLAYER_SPEED = 72;
@@ -12,12 +12,12 @@ const FIREBALL_SPEED = 145;
 const heldDirections = new Set();
 const keysByPointer = new Map();
 const grass = Array.from({ length: 950 }, () => [Math.random() * WORLD_WIDTH, Math.random() * H]);
-const trees = Array.from({ length: 34 }, () => ({
+const trees = Array.from({ length: 12 }, () => ({
   x: 28 + Math.random() * (WORLD_WIDTH - 56),
   y: 18 + Math.random() * (H - 36),
   size: 0.8 + Math.random() * 0.45,
 }));
-const stones = Array.from({ length: 52 }, () => ({
+const stones = Array.from({ length: 18 }, () => ({
   x: 10 + Math.random() * (WORLD_WIDTH - 20),
   y: 14 + Math.random() * (H - 28),
   size: 0.7 + Math.random() * 0.6,
@@ -30,7 +30,9 @@ const GROUND_PALETTES = {
 let player;
 let monsters;
 let fireballs;
+let stage;
 let defeated;
+let levelComplete;
 let lastTime = 0;
 let score;
 let cameraX;
@@ -40,6 +42,7 @@ function xpNeededForLevel(level) {
 }
 
 function reset() {
+  stage = 1;
   player = {
     x: 24,
     y: H * 0.58,
@@ -51,12 +54,15 @@ function reset() {
   monsters = [];
   fireballs = [];
   defeated = false;
+  levelComplete = false;
   score = 0;
   cameraX = 0;
-  spawnLevelEnemies(player.level);
+  spawnLevelEnemies(stage);
   heldDirections.clear();
   keysByPointer.clear();
-  document.querySelector('#again').style.display = 'none';
+  const again = document.querySelector('#again');
+  again.textContent = 'PLAY AGAIN';
+  again.style.display = 'none';
   document.querySelectorAll('.control.held').forEach(button => button.classList.remove('held'));
 }
 
@@ -114,14 +120,15 @@ function drawMonster(monster) {
 
 function spawnLevelEnemies(level) {
   const levelConfig = getLevelConfig(level);
+  const columns = 4;
   for (let i = 0; i < levelConfig.enemyCount; i++) {
     const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
-    // Keep a few enemies near the starting view; place the rest throughout the level.
-    const minX = i < 3 ? Math.max(player.x + 90, 110) : 180;
-    const maxX = i < 3 ? Math.min(WORLD_WIDTH - 12, player.x + W - 25) : WORLD_WIDTH - 12;
+    // The entire enemy group is placed inside the fixed, non-scrolling arena.
+    const x = 55 + (i % columns) * 68;
+    const y = 40 + Math.floor(i / columns) * 28;
     monsters.push({
-      x: minX + Math.random() * Math.max(0, maxX - minX),
-      y: 18 + Math.random() * (H - 36),
+      x,
+      y,
       hp: maxHp,
       maxHp,
       elite: maxHp > 1,
@@ -131,8 +138,22 @@ function spawnLevelEnemies(level) {
   }
 }
 
+function advanceLevel() {
+  if (!levelComplete || defeated) return;
+  stage++;
+  levelComplete = false;
+  monsters = [];
+  fireballs = [];
+  player.x = 24;
+  player.y = H * 0.58;
+  player.health = HEALTH_MAX;
+  cameraX = 0;
+  document.querySelector('#again').style.display = 'none';
+  spawnLevelEnemies(stage);
+}
+
 function castFireball(targetX, targetY) {
-  if (defeated) return;
+  if (defeated || levelComplete) return;
   const dx = targetX - player.x;
   const dy = targetY - player.y;
   const distance = Math.hypot(dx, dy) || 1;
@@ -146,7 +167,9 @@ function castFireball(targetX, targetY) {
 
 function endGame() {
   defeated = true;
-  document.querySelector('#again').style.display = 'block';
+  const again = document.querySelector('#again');
+  again.textContent = 'PLAY AGAIN';
+  again.style.display = 'block';
 }
 
 function gainXp(amount) {
@@ -156,25 +179,22 @@ function gainXp(amount) {
     player.xp -= xpNeeded;
     player.level++;
     player.health = HEALTH_MAX;
-    // Each level gets one fixed enemy population, created on level-up rather
-    // than gradually spawning enemies over time.
-    spawnLevelEnemies(player.level);
     xpNeeded = xpNeededForLevel(player.level);
   }
 }
 
 function update(dt) {
-  if (defeated) return;
+  if (defeated || levelComplete) return;
 
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
   player.x = Math.max(10, Math.min(WORLD_WIDTH - 10, player.x + dx / length * PLAYER_SPEED * dt));
   player.y = Math.max(14, Math.min(H - 12, player.y + dy / length * PLAYER_SPEED * dt));
-  cameraX = Math.max(0, Math.min(WORLD_WIDTH - W, player.x - W / 2));
+  cameraX = 0;
   player.hurtTimer = Math.max(0, player.hurtTimer - dt);
 
-  const levelConfig = getLevelConfig(player.level);
+  const levelConfig = getLevelConfig(stage);
   for (const monster of monsters) {
     const mx = player.x - monster.x;
     const my = player.y - monster.y;
@@ -212,39 +232,36 @@ function update(dt) {
   }
   monsters = monsters.filter(monster => monster.hp > 0);
   fireballs = fireballs.filter(ball => ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < H + 8);
+
+  if (!defeated && monsters.length === 0) {
+    levelComplete = true;
+    const again = document.querySelector('#again');
+    again.textContent = 'NEXT LEVEL';
+    again.style.display = 'block';
+  }
 }
 
 function draw() {
-  const ground = GROUND_PALETTES[Math.min(player.level, 3)] ?? GROUND_PALETTES[3];
+  const ground = GROUND_PALETTES[Math.min(stage, 3)] ?? GROUND_PALETTES[3];
   ctx.fillStyle = ground.base; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = ground.grass;
-  for (const [x, y] of grass) {
-    const screenX = x - cameraX;
-    if (screenX >= 0 && screenX < W) ctx.fillRect(screenX, y, 1, 1);
-  }
-  for (const tree of trees) {
-    const screenX = tree.x - cameraX;
-    if (screenX >= -16 && screenX < W + 16) drawTree({ ...tree, x: screenX });
-  }
-  for (const stone of stones) {
-    const screenX = stone.x - cameraX;
-    if (screenX >= -10 && screenX < W + 10) drawStone({ ...stone, x: screenX });
-  }
+  for (const [x, y] of grass) ctx.fillRect(x, y, 1, 1);
+  for (const tree of trees) drawTree(tree);
+  for (const stone of stones) drawStone(stone);
   ctx.fillStyle = ground.border;
   ctx.fillRect(0, 8, W, 1);
   ctx.fillRect(0, H - 9, W, 1);
-  for (const monster of monsters) drawMonster({ ...monster, x: monster.x - cameraX });
+  for (const monster of monsters) drawMonster(monster);
   if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) {
-    drawWizard(player.x - cameraX, player.y);
+    drawWizard(player.x, player.y);
   }
   for (const ball of fireballs) {
-    const screenX = ball.x - cameraX;
-    ctx.fillStyle = '#ff832e'; ctx.fillRect(screenX - 4, ball.y - 4, 8, 8);
-    ctx.fillStyle = '#ffe45c'; ctx.fillRect(screenX - 2, ball.y - 2, 4, 4);
+    ctx.fillStyle = '#ff832e'; ctx.fillRect(ball.x - 4, ball.y - 4, 8, 8);
+    ctx.fillStyle = '#ffe45c'; ctx.fillRect(ball.x - 2, ball.y - 2, 4, 4);
   }
 
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.fillText('LV ' + player.level, 10, 9);
+  ctx.textAlign = 'left'; ctx.fillText('STAGE ' + stage, 10, 9);
   ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + monsters.length, W - 10, 9);
   ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
   for (let i = 0; i < HEALTH_MAX; i++) {
@@ -256,14 +273,14 @@ function draw() {
   ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, W - 20, 5);
   ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (W - 20) * player.xp / xpNeeded, 5);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-  ctx.textAlign = 'right'; ctx.fillText(`XP ${player.xp}/${xpNeeded}`, W - 10, 42);
+  ctx.textAlign = 'right'; ctx.fillText(`XP ${player.xp}/${xpNeeded}  LV ${player.level}`, W - 10, 42);
 
-  if (defeated) {
+  if (defeated || levelComplete) {
     ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('GAME OVER', W / 2, H / 2 - 30);
+    ctx.fillText(defeated ? 'GAME OVER' : 'STAGE CLEAR', W / 2, H / 2 - 30);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`LV ${player.level}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
+    ctx.fillText(`STAGE ${stage}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
     ctx.textAlign = 'left';
   }
 }
@@ -278,7 +295,7 @@ function frame(now) {
 
 canvas.addEventListener('pointerdown', event => {
   event.preventDefault();
-  if (defeated) return;
+  if (defeated || levelComplete) return;
   const bounds = canvas.getBoundingClientRect();
   castFireball(
     (event.clientX - bounds.left) * W / bounds.width + cameraX,
@@ -296,6 +313,7 @@ window.addEventListener('keydown', event => {
   const direction = keyDirections[event.key];
   if (direction) { event.preventDefault(); heldDirections.add(direction); }
   if (event.key === ' ' && defeated) reset();
+  if (event.key === ' ' && levelComplete) advanceLevel();
 });
 window.addEventListener('keyup', event => {
   const direction = keyDirections[event.key];
@@ -322,7 +340,10 @@ function releaseControl(event) {
 }
 window.addEventListener('pointerup', releaseControl);
 window.addEventListener('pointercancel', releaseControl);
-document.querySelector('#again').addEventListener('click', reset);
+document.querySelector('#again').addEventListener('click', () => {
+  if (levelComplete) advanceLevel();
+  else reset();
+});
 window.addEventListener('contextmenu', event => event.preventDefault());
 window.addEventListener('dblclick', event => event.preventDefault());
 
