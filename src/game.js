@@ -1,4 +1,4 @@
-import { getWaveConfig, getWaveNumber } from './config.js';
+import { getLevelConfig } from './config.js';
 
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
@@ -30,8 +30,6 @@ const GROUND_PALETTES = {
 let player;
 let monsters;
 let fireballs;
-let elapsed;
-let spawnTimer;
 let defeated;
 let lastTime = 0;
 let score;
@@ -52,11 +50,10 @@ function reset() {
   };
   monsters = [];
   fireballs = [];
-  elapsed = 0;
-  spawnTimer = 0.35;
   defeated = false;
   score = 0;
   cameraX = 0;
+  spawnLevelEnemies(player.level);
   heldDirections.clear();
   keysByPointer.clear();
   document.querySelector('#again').style.display = 'none';
@@ -115,23 +112,23 @@ function drawMonster(monster) {
   }
 }
 
-function spawnMonster() {
-  const waveConfig = getWaveConfig(getWaveNumber(elapsed));
-  const maxHp = Math.random() < waveConfig.eliteChance ? 2 : 1;
-  // Spawn ahead of the player but inside the visible world, so enemies don't
-  // wait off-screen for the player to reach them before becoming noticeable.
-  const maxX = Math.min(WORLD_WIDTH - 12, cameraX + W - 20);
-  const minX = Math.min(player.x + 90, maxX);
-  const x = minX + Math.random() * (maxX - minX);
-  monsters.push({
-    x,
-    y: 18 + Math.random() * (H - 36),
-    hp: maxHp,
-    maxHp,
-    elite: maxHp > 1,
-    hitTimer: 0,
-    aggro: false,
-  });
+function spawnLevelEnemies(level) {
+  const levelConfig = getLevelConfig(level);
+  for (let i = 0; i < levelConfig.enemyCount; i++) {
+    const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
+    // Keep a few enemies near the starting view; place the rest throughout the level.
+    const minX = i < 3 ? Math.max(player.x + 90, 110) : 180;
+    const maxX = i < 3 ? Math.min(WORLD_WIDTH - 12, player.x + W - 25) : WORLD_WIDTH - 12;
+    monsters.push({
+      x: minX + Math.random() * Math.max(0, maxX - minX),
+      y: 18 + Math.random() * (H - 36),
+      hp: maxHp,
+      maxHp,
+      elite: maxHp > 1,
+      hitTimer: 0,
+      aggro: false,
+    });
+  }
 }
 
 function castFireball(targetX, targetY) {
@@ -159,19 +156,15 @@ function gainXp(amount) {
     player.xp -= xpNeeded;
     player.level++;
     player.health = HEALTH_MAX;
+    // Each level gets one fixed enemy population, created on level-up rather
+    // than gradually spawning enemies over time.
+    spawnLevelEnemies(player.level);
     xpNeeded = xpNeededForLevel(player.level);
   }
 }
 
 function update(dt) {
   if (defeated) return;
-  elapsed += dt;
-  const waveConfig = getWaveConfig(getWaveNumber(elapsed));
-  spawnTimer -= dt;
-  if (spawnTimer <= 0) {
-    spawnMonster();
-    spawnTimer += waveConfig.spawnInterval;
-  }
 
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
@@ -181,13 +174,14 @@ function update(dt) {
   cameraX = Math.max(0, Math.min(WORLD_WIDTH - W, player.x - W / 2));
   player.hurtTimer = Math.max(0, player.hurtTimer - dt);
 
+  const levelConfig = getLevelConfig(player.level);
   for (const monster of monsters) {
     const mx = player.x - monster.x;
     const my = player.y - monster.y;
     const distance = Math.hypot(mx, my) || 1;
     if (!monster.aggro && distance <= AGGRO_RANGE) monster.aggro = true;
     if (monster.aggro) {
-      const speed = waveConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
+      const speed = levelConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
       monster.x += mx / distance * speed * dt;
       monster.y += my / distance * speed * dt;
     }
@@ -249,10 +243,9 @@ function draw() {
     ctx.fillStyle = '#ffe45c'; ctx.fillRect(screenX - 2, ball.y - 2, 4, 4);
   }
 
-  const currentWave = getWaveNumber(elapsed);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.fillText(`WAVE ${currentWave}`, 10, 9);
-  ctx.textAlign = 'right'; ctx.fillText(`LV ${player.level}`, W - 10, 9);
+  ctx.textAlign = 'left'; ctx.fillText('LV ' + player.level, 10, 9);
+  ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + monsters.length, W - 10, 9);
   ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
   for (let i = 0; i < HEALTH_MAX; i++) {
     ctx.fillStyle = i < player.health ? '#e95143' : '#593f3a';
@@ -270,7 +263,7 @@ function draw() {
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
     ctx.fillText('GAME OVER', W / 2, H / 2 - 30);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`WAVE ${currentWave}  •  LV ${player.level}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
+    ctx.fillText(`LV ${player.level}  •  SLIMES ${score}`, W / 2, H / 2 - 8);
     ctx.textAlign = 'left';
   }
 }
