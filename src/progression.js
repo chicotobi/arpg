@@ -32,11 +32,18 @@ export function createGameState() {
 
 function spawnLevelEnemies(state, level) {
   const levelConfig = getLevelConfig(level);
+  const enemyProbabilities = getEnemyProbabilities(level);
   const columns = Math.ceil(Math.sqrt(levelConfig.enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(levelConfig.enemyCount / columns);
 
   for (let i = 0; i < levelConfig.enemyCount; i++) {
-    const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
+    const roll = Math.random();
+    const type = roll < enemyProbabilities.enemy_1
+      ? 'normal'
+      : roll < enemyProbabilities.enemy_1 + enemyProbabilities.enemy_2
+        ? 'elite'
+        : 'champion';
+    const maxHp = type === 'champion' ? 5 : type === 'elite' ? 3 : 1;
     const column = i % columns;
     const row = Math.floor(i / columns);
     const cellWidth = WORLD_WIDTH / columns;
@@ -50,7 +57,9 @@ function spawnLevelEnemies(state, level) {
       y: Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
       hp: maxHp,
       maxHp,
-      elite: maxHp > 1,
+      type,
+      elite: type === 'elite',
+      champion: type === 'champion',
       hitTimer: 0,
       aggro: false,
     });
