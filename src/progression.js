@@ -1,5 +1,5 @@
 import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getEnemyProbabilities, getLevelConfig } from './config.js';
+import { getLevelConfig } from './config.js';
 
 export const LEVEL_START_GRACE = 1;
 
@@ -8,7 +8,7 @@ export function xpNeededForLevel(level) {
 }
 
 export function attackDamage(level) {
-  return 1 + Math.floor((level - 1) / 2);
+  return 1;
 }
 
 export function createGameState() {
@@ -32,16 +32,11 @@ export function createGameState() {
 
 function spawnLevelEnemies(state, level) {
   const levelConfig = getLevelConfig(level);
-  const enemyProbabilities = getEnemyProbabilities(level);
   const columns = Math.ceil(Math.sqrt(levelConfig.enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(levelConfig.enemyCount / columns);
 
   for (let i = 0; i < levelConfig.enemyCount; i++) {
-    const roll = Math.random();
-    const type = roll < enemyProbabilities.enemy_1 + enemyProbabilities.enemy_2
-      ? roll < enemyProbabilities.enemy_1 ? 'normal' : 'elite'
-      : 'champion';
-    const maxHp = type === 'champion' ? 3 : type === 'elite' ? 2 : 1;
+    const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
     const column = i % columns;
     const row = Math.floor(i / columns);
     const cellWidth = WORLD_WIDTH / columns;
@@ -55,9 +50,7 @@ function spawnLevelEnemies(state, level) {
       y: Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
       hp: maxHp,
       maxHp,
-      type,
-      elite: type === 'elite',
-      champion: type === 'champion',
+      elite: maxHp > 1,
       hitTimer: 0,
       aggro: false,
     });
