@@ -1,6 +1,6 @@
-import { H, W, WORLD_WIDTH } from './constants.js';
+import { H, W, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
-import { attackDamage, WORLD_HEIGHT, xpNeededForLevel } from './progression.js';
+import { attackDamage, xpNeededForLevel } from './progression.js';
 
 const GROUND_PALETTES = {
   1: { base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d' },

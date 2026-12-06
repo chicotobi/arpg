@@ -1,6 +1,14 @@
-import { AGGRO_RANGE, FIREBALL_SPEED, H, PLAYER_SPEED, W, WORLD_WIDTH } from './constants.js';
+import {
+  AGGRO_RANGE,
+  FIREBALL_SPEED,
+  H,
+  PLAYER_SPEED,
+  W,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './constants.js';
 import { getLevelConfig } from './config.js';
-import { attackDamage, gainXp, WORLD_HEIGHT } from './progression.js';
+import { attackDamage, gainXp } from './progression.js';
 
 export function castFireball(state, targetX, targetY) {
   if (state.defeated || state.levelComplete) return;

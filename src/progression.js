@@ -1,7 +1,6 @@
-import { H, HEALTH_MAX, WORLD_WIDTH } from './constants.js';
+import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { getLevelConfig } from './config.js';
 
-export const WORLD_HEIGHT = H * 3;
 export const LEVEL_START_GRACE = 1;
 
 export function xpNeededForLevel(level) {
