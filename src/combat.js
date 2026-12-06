@@ -10,19 +10,30 @@ import {
 import { getLevelConfig } from './config.js';
 import { attackDamage, gainXp } from './progression.js';
 
+const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
+
 export function castFireball(state, targetX, targetY) {
   if (state.defeated || state.levelComplete) return;
   const dx = targetX - state.player.x;
   const dy = targetY - state.player.y;
-  const distance = Math.hypot(dx, dy) || 1;
-  state.fireballs.push({
-    x: state.player.x,
-    y: state.player.y,
-    vx: dx / distance * FIREBALL_SPEED,
-    vy: dy / distance * FIREBALL_SPEED,
-    damage: attackDamage(state.player.level),
-    life: 1.4,
-  });
+  const aimAngle = Math.atan2(dy, dx);
+  const fireballCount = 1 + (state.player.level - 1) * 2;
+  const damage = attackDamage(state.player.level);
+
+  for (let i = 0; i < fireballCount; i++) {
+    const spread = fireballCount === 1
+      ? 0
+      : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (fireballCount - 1);
+    const angle = aimAngle + spread;
+    state.fireballs.push({
+      x: state.player.x,
+      y: state.player.y,
+      vx: Math.cos(angle) * FIREBALL_SPEED,
+      vy: Math.sin(angle) * FIREBALL_SPEED,
+      damage,
+      life: 1.4,
+    });
+  }
 }
 
 export function updateCombat(state, dt, heldDirections) {
