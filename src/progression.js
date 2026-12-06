@@ -1,5 +1,5 @@
 import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getLevelConfig } from './config.js';
+import { getEnemyProbabilities, getLevelConfig } from './config.js';
 
 export const LEVEL_START_GRACE = 1;
 
