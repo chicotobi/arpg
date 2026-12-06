@@ -4,7 +4,7 @@ import { getLevelConfig } from './config.js';
 export const LEVEL_START_GRACE = 1;
 
 export function xpNeededForLevel(level) {
-  return 5 + (level - 1) * 3;
+  return 5 * level;
 }
 
 export function attackDamage(level) {
