@@ -24,6 +24,49 @@ export function createWorld() {
   };
 }
 
+function drawHorizontalWall(ctx, worldY, cameraX, cameraY, ground) {
+  const screenY = worldY - cameraY;
+  ctx.fillStyle = ground.border;
+  ctx.fillRect(-cameraX, screenY, WORLD_WIDTH, 10);
+
+  // Two staggered courses of chunky stone blocks make the world edge read as a wall.
+  ctx.strokeStyle = 'rgba(20, 35, 30, 0.65)';
+  ctx.lineWidth = 1;
+  for (let course = 0; course < 2; course++) {
+    const offset = course * 6;
+    for (let x = -offset; x < WORLD_WIDTH; x += 12) {
+      ctx.strokeRect(x - cameraX + 0.5, screenY + course * 5 + 0.5, 12, 5);
+    }
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.fillRect(-cameraX, screenY, WORLD_WIDTH, 1);
+}
+
+function drawVerticalWall(ctx, worldX, cameraX, cameraY, ground) {
+  const screenX = worldX - cameraX;
+  ctx.fillStyle = ground.border;
+  ctx.fillRect(screenX, -cameraY, 10, WORLD_HEIGHT);
+
+  ctx.strokeStyle = 'rgba(20, 35, 30, 0.65)';
+  ctx.lineWidth = 1;
+  for (let course = 0; course < 2; course++) {
+    const offset = course * 6;
+    for (let y = -offset; y < WORLD_HEIGHT; y += 12) {
+      ctx.strokeRect(screenX + course * 5 + 0.5, y - cameraY + 0.5, 5, 12);
+    }
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.fillRect(screenX, -cameraY, 1, WORLD_HEIGHT);
+}
+
+function drawBoundaryWall(ctx, state, ground) {
+  const { cameraX, cameraY } = state;
+  drawHorizontalWall(ctx, 0, cameraX, cameraY, ground);
+  drawHorizontalWall(ctx, WORLD_HEIGHT - 10, cameraX, cameraY, ground);
+  drawVerticalWall(ctx, 0, cameraX, cameraY, ground);
+  drawVerticalWall(ctx, WORLD_WIDTH - 10, cameraX, cameraY, ground);
+}
+
 export function drawWorld(ctx, state, world) {
   const ground = GROUND_PALETTES[Math.min(state.stage, 3)] ?? GROUND_PALETTES[3];
   ctx.fillStyle = ground.base;
@@ -49,10 +92,7 @@ export function drawWorld(ctx, state, world) {
     }
   }
 
-  ctx.fillStyle = ground.border;
-  ctx.strokeStyle = ground.border;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-state.cameraX, -state.cameraY, WORLD_WIDTH, WORLD_HEIGHT);
+  drawBoundaryWall(ctx, state, ground);
   for (const monster of state.monsters) {
     drawMonster(ctx, { ...monster, x: monster.x - state.cameraX, y: monster.y - state.cameraY });
   }
