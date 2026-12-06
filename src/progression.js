@@ -1,5 +1,5 @@
 import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getLevelConfig } from './config.js';
+import { getEnemyProbabilities, getLevelConfig } from './config.js';
 
 export const LEVEL_START_GRACE = 1;
 
@@ -32,17 +32,16 @@ export function createGameState() {
 
 function spawnLevelEnemies(state, level) {
   const levelConfig = getLevelConfig(level);
+  const enemyProbabilities = getEnemyProbabilities(level);
   const columns = Math.ceil(Math.sqrt(levelConfig.enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(levelConfig.enemyCount / columns);
 
   for (let i = 0; i < levelConfig.enemyCount; i++) {
     const roll = Math.random();
-    const maxHp = roll < levelConfig.championChance
-      ? 3
-      : roll < levelConfig.championChance + levelConfig.eliteChance
-        ? 2
-        : 1;
-    const type = maxHp === 3 ? 'champion' : maxHp === 2 ? 'elite' : 'normal';
+    const type = roll < enemyProbabilities.enemy_1 + enemyProbabilities.enemy_2
+      ? roll < enemyProbabilities.enemy_1 ? 'normal' : 'elite'
+      : 'champion';
+    const maxHp = type === 'champion' ? 3 : type === 'elite' ? 2 : 1;
     const column = i % columns;
     const row = Math.floor(i / columns);
     const cellWidth = WORLD_WIDTH / columns;
