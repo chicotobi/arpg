@@ -9,6 +9,7 @@ const AGGRO_RANGE = 82;
 const HEALTH_MAX = 5;
 const PLAYER_SPEED = 72;
 const FIREBALL_SPEED = 145;
+const LEVEL_START_GRACE = 1;
 const heldDirections = new Set();
 const keysByPointer = new Map();
 const grass = Array.from({ length: 950 }, () => [Math.random() * WORLD_WIDTH, Math.random() * H]);
@@ -31,6 +32,7 @@ let player;
 let monsters;
 let fireballs;
 let stage;
+let stageStartTimer;
 let defeated;
 let levelComplete;
 let lastTime = 0;
@@ -64,7 +66,7 @@ function reset() {
   levelComplete = false;
   score = 0;
   cameraX = 0;
-  spawnLevelEnemies(stage);
+  startStage();
   heldDirections.clear();
   keysByPointer.clear();
   const again = document.querySelector('#again');
@@ -144,18 +146,24 @@ function spawnLevelEnemies(level) {
   }
 }
 
-function advanceLevel() {
-  if (!levelComplete || defeated) return;
-  stage++;
-  levelComplete = false;
+function startStage() {
   monsters = [];
   fireballs = [];
   player.x = 24;
   player.y = H * 0.58;
   player.health = HEALTH_MAX;
+  player.hurtTimer = 0;
   cameraX = 0;
-  document.querySelector('#again').style.display = 'none';
+  stageStartTimer = LEVEL_START_GRACE;
   spawnLevelEnemies(stage);
+}
+
+function advanceLevel() {
+  if (!levelComplete || defeated) return;
+  stage++;
+  levelComplete = false;
+  document.querySelector('#again').style.display = 'none';
+  startStage();
 }
 
 function castFireball(targetX, targetY) {
@@ -202,6 +210,7 @@ function update(dt) {
   player.y = Math.max(14, Math.min(H - 12, player.y + dy / length * PLAYER_SPEED * dt));
   cameraX = 0;
   player.hurtTimer = Math.max(0, player.hurtTimer - dt);
+  stageStartTimer = Math.max(0, stageStartTimer - dt);
 
   const levelConfig = getLevelConfig(stage);
   for (const monster of monsters) {
@@ -209,13 +218,13 @@ function update(dt) {
     const my = player.y - monster.y;
     const distance = Math.hypot(mx, my) || 1;
     if (!monster.aggro && distance <= AGGRO_RANGE) monster.aggro = true;
-    if (monster.aggro) {
+    if (stageStartTimer <= 0 && monster.aggro) {
       const speed = levelConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
       monster.x += mx / distance * speed * dt;
       monster.y += my / distance * speed * dt;
     }
     monster.hitTimer = Math.max(0, monster.hitTimer - dt);
-    if (monster.aggro && distance < 15 && player.hurtTimer <= 0) {
+    if (stageStartTimer <= 0 && monster.aggro && distance < 15 && player.hurtTimer <= 0) {
       player.health--;
       player.hurtTimer = 0.85;
       if (player.health <= 0) endGame();
@@ -284,6 +293,13 @@ function draw() {
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
   ctx.textAlign = 'right';
   ctx.fillText(`XP ${player.xp}/${xpNeeded}  LV ${player.level}  ATK ${attackDamage(player.level)}`, W - 10, 42);
+
+  if (stageStartTimer > 0 && !defeated && !levelComplete) {
+    ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('READY', W / 2, H / 2 - 7);
+    ctx.textAlign = 'left';
+  }
 
   if (defeated || levelComplete) {
     ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
