@@ -36,7 +36,13 @@ function spawnLevelEnemies(state, level) {
   const rows = Math.ceil(levelConfig.enemyCount / columns);
 
   for (let i = 0; i < levelConfig.enemyCount; i++) {
-    const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
+    const roll = Math.random();
+    const maxHp = roll < levelConfig.championChance
+      ? 3
+      : roll < levelConfig.championChance + levelConfig.eliteChance
+        ? 2
+        : 1;
+    const type = maxHp === 3 ? 'champion' : maxHp === 2 ? 'elite' : 'normal';
     const column = i % columns;
     const row = Math.floor(i / columns);
     const cellWidth = WORLD_WIDTH / columns;
@@ -50,7 +56,9 @@ function spawnLevelEnemies(state, level) {
       y: Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
       hp: maxHp,
       maxHp,
-      elite: maxHp > 1,
+      type,
+      elite: type === 'elite',
+      champion: type === 'champion',
       hitTimer: 0,
       aggro: false,
     });

@@ -43,15 +43,18 @@ export function updateCombat(state, dt, heldDirections) {
     const mx = state.player.x - monster.x;
     const my = state.player.y - monster.y;
     const distance = Math.hypot(mx, my) || 1;
-    if (!monster.aggro && distance <= AGGRO_RANGE) monster.aggro = true;
+    const enhancedAggro = monster.type === 'elite' || monster.type === 'champion';
+    const aggroRange = enhancedAggro ? AGGRO_RANGE * 1.5 : AGGRO_RANGE;
+    if (!monster.aggro && distance <= aggroRange) monster.aggro = true;
     if (state.stageStartTimer <= 0 && monster.aggro) {
-      const speed = levelConfig.monsterSpeed * (monster.elite ? 0.82 : 1);
+      const speed = levelConfig.monsterSpeed * (enhancedAggro ? 0.82 : 1);
       monster.x = Math.max(10, Math.min(WORLD_WIDTH - 10, monster.x + mx / distance * speed * dt));
       monster.y = Math.max(14, Math.min(WORLD_HEIGHT - 12, monster.y + my / distance * speed * dt));
     }
     monster.hitTimer = Math.max(0, monster.hitTimer - dt);
     if (state.stageStartTimer <= 0 && monster.aggro && distance < 15 && state.player.hurtTimer <= 0) {
-      state.player.health--;
+      const damage = monster.type === 'champion' ? 3 : monster.type === 'elite' ? 2 : 1;
+      state.player.health -= damage;
       state.player.hurtTimer = 0.85;
       if (state.player.health <= 0) state.defeated = true;
     }
@@ -68,7 +71,8 @@ export function updateCombat(state, dt, heldDirections) {
         ball.life = 0;
         if (monster.hp <= 0) {
           state.score++;
-          gainXp(state, monster.elite ? 3 : 1);
+          const xp = monster.type === 'champion' ? 5 : monster.type === 'elite' ? 3 : 1;
+          gainXp(state, xp);
         }
         break;
       }

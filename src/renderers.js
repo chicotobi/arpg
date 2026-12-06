@@ -36,9 +36,11 @@ export function drawStone(ctx, stone) {
 
 export function drawMonster(ctx, monster) {
   const { x, y } = monster;
-  const colors = monster.elite
-    ? ['#782c62', '#c34b91', '#f28dc2']
-    : ['#206b3a', '#319b50', '#86dc63'];
+  const colors = monster.type === 'champion'
+    ? ['#782c2c', '#c34b4b', '#f28d8d']
+    : monster.type === 'elite'
+      ? ['#782c62', '#c34b91', '#f28dc2']
+      : ['#206b3a', '#319b50', '#86dc63'];
   ctx.fillStyle = colors[0]; ctx.fillRect(x - 11, y - 2, 22, 10);
   ctx.fillStyle = colors[1]; ctx.fillRect(x - 9, y - 8, 18, 12);
   ctx.fillStyle = colors[2]; ctx.fillRect(x - 6, y - 6, 12, 6);
@@ -46,6 +48,7 @@ export function drawMonster(ctx, monster) {
   ctx.fillStyle = colors[0]; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
   if (monster.maxHp > 1) {
     ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 8, y - 13, 16, 2);
-    ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 8, y - 13, 16 * monster.hp / monster.maxHp, 2);
+    ctx.fillStyle = monster.type === 'champion' ? '#e95143' : '#ffe45c';
+    ctx.fillRect(x - 8, y - 13, 16 * monster.hp / monster.maxHp, 2);
   }
 }
