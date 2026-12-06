@@ -36,9 +36,16 @@ let levelComplete;
 let lastTime = 0;
 let score;
 let cameraX;
+// Progression is kept outside the run state so restarting after death doesn't reset it.
+let savedLevel = 1;
+let savedXp = 0;
 
 function xpNeededForLevel(level) {
   return 5 + (level - 1) * 3;
+}
+
+function attackDamage(level) {
+  return 1 + Math.floor((level - 1) / 2);
 }
 
 function reset() {
@@ -48,8 +55,8 @@ function reset() {
     y: H * 0.58,
     health: HEALTH_MAX,
     hurtTimer: 0,
-    level: 1,
-    xp: 0,
+    level: savedLevel,
+    xp: savedXp,
   };
   monsters = [];
   fireballs = [];
@@ -123,7 +130,6 @@ function spawnLevelEnemies(level) {
   const columns = 4;
   for (let i = 0; i < levelConfig.enemyCount; i++) {
     const maxHp = Math.random() < levelConfig.eliteChance ? 2 : 1;
-    // The entire enemy group is placed inside the fixed, non-scrolling arena.
     const x = 55 + (i % columns) * 68;
     const y = 40 + Math.floor(i / columns) * 28;
     monsters.push({
@@ -161,6 +167,7 @@ function castFireball(targetX, targetY) {
     x: player.x, y: player.y,
     vx: dx / distance * FIREBALL_SPEED,
     vy: dy / distance * FIREBALL_SPEED,
+    damage: attackDamage(player.level),
     life: 1.4,
   });
 }
@@ -181,6 +188,8 @@ function gainXp(amount) {
     player.health = HEALTH_MAX;
     xpNeeded = xpNeededForLevel(player.level);
   }
+  savedLevel = player.level;
+  savedXp = player.xp;
 }
 
 function update(dt) {
@@ -219,7 +228,7 @@ function update(dt) {
     ball.life -= dt;
     for (const monster of monsters) {
       if (monster.hitTimer <= 0 && Math.hypot(ball.x - monster.x, ball.y - monster.y) < 12) {
-        monster.hp--;
+        monster.hp -= ball.damage;
         monster.hitTimer = 0.12;
         ball.life = 0;
         if (monster.hp <= 0) {
@@ -273,7 +282,8 @@ function draw() {
   ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, W - 20, 5);
   ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (W - 20) * player.xp / xpNeeded, 5);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-  ctx.textAlign = 'right'; ctx.fillText(`XP ${player.xp}/${xpNeeded}  LV ${player.level}`, W - 10, 42);
+  ctx.textAlign = 'right';
+  ctx.fillText(`XP ${player.xp}/${xpNeeded}  LV ${player.level}  ATK ${attackDamage(player.level)}`, W - 10, 42);
 
   if (defeated || levelComplete) {
     ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
