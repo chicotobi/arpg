@@ -22,6 +22,11 @@ const stones = Array.from({ length: 52 }, () => ({
   y: 14 + Math.random() * (H - 28),
   size: 0.7 + Math.random() * 0.6,
 }));
+const GROUND_PALETTES = {
+  1: { base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d' },
+  2: { base: '#4a86c5', grass: '#366da6', border: '#3f78b3' },
+  3: { base: '#bd5656', grass: '#9e3e3e', border: '#9f4a4a' },
+};
 let player;
 let monsters;
 let fireballs;
@@ -216,8 +221,9 @@ function update(dt) {
 }
 
 function draw() {
-  ctx.fillStyle = '#56bd58'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#3e9e49';
+  const ground = GROUND_PALETTES[Math.min(player.level, 3)] ?? GROUND_PALETTES[3];
+  ctx.fillStyle = ground.base; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = ground.grass;
   for (const [x, y] of grass) {
     const screenX = x - cameraX;
     if (screenX >= 0 && screenX < W) ctx.fillRect(screenX, y, 1, 1);
@@ -230,7 +236,7 @@ function draw() {
     const screenX = stone.x - cameraX;
     if (screenX >= -10 && screenX < W + 10) drawStone({ ...stone, x: screenX });
   }
-  ctx.fillStyle = '#4a9f4d';
+  ctx.fillStyle = ground.border;
   ctx.fillRect(0, 8, W, 1);
   ctx.fillRect(0, H - 9, W, 1);
   for (const monster of monsters) drawMonster({ ...monster, x: monster.x - cameraX });
