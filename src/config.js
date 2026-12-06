@@ -1,11 +1,11 @@
 // Fixed enemy populations and difficulty settings for each player level.
 export const LEVELS = [
-  { enemyCount: 5, monsterSpeed: 23 },
+  { enemyCount: 10, monsterSpeed: 23 },
 ];
 
 export const LEVEL_SCALING = {
-  enemyCountIncrease: 5,
-  monsterSpeedIncrease: 5,
+  enemyCountIncrease: 10,
+  monsterSpeedIncrease: 10,
   maximumMonsterSpeed: 95,
 };
 
