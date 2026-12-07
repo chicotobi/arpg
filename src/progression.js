@@ -80,7 +80,6 @@ export function startStage(state) {
 }
 
 export function resetRun(state) {
-  state.stage = 1;
   state.player = {
     x: 48,
     y: WORLD_HEIGHT / 2,
