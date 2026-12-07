@@ -67,6 +67,58 @@ function drawBoundaryWall(ctx, state, ground) {
   drawVerticalWall(ctx, WORLD_WIDTH - 10, cameraX, cameraY, ground);
 }
 
+function drawMinimap(ctx, state, world, ground) {
+  const frame = { x: W - 82, y: 51, width: 76, height: 47 };
+  const map = { x: frame.x + 4, y: frame.y + 4, width: 68, height: 38 };
+  const scaleX = map.width / WORLD_WIDTH;
+  const scaleY = map.height / WORLD_HEIGHT;
+  const mapX = (worldX) => map.x + worldX * scaleX;
+  const mapY = (worldY) => map.y + worldY * scaleY;
+
+  ctx.fillStyle = 'rgba(20, 35, 30, 0.88)';
+  ctx.fillRect(frame.x, frame.y, frame.width, frame.height);
+  ctx.strokeStyle = '#fff4d6';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.width - 1, frame.height - 1);
+  ctx.fillStyle = ground.base;
+  ctx.fillRect(map.x, map.y, map.width, map.height);
+
+  // Small scenery marks establish the full arena layout without obscuring actors.
+  ctx.fillStyle = ground.grass;
+  for (const [x, y] of world.grass) {
+    ctx.fillRect(mapX(x), mapY(y), 0.7, 0.7);
+  }
+  ctx.fillStyle = '#28683b';
+  for (const tree of world.trees) {
+    ctx.fillRect(mapX(tree.x) - 0.6, mapY(tree.y) - 0.6, 1.5, 1.5);
+  }
+  ctx.fillStyle = '#a8a58d';
+  for (const stone of world.stones) {
+    ctx.fillRect(mapX(stone.x) - 0.4, mapY(stone.y) - 0.4, 1, 1);
+  }
+
+  for (const monster of state.monsters) {
+    ctx.fillStyle = monster.type === 'champion' ? '#e95143' : monster.type === 'elite' ? '#ffe45c' : '#f2c84b';
+    ctx.fillRect(mapX(monster.x) - 1, mapY(monster.y) - 1, 2, 2);
+  }
+
+  // The rectangle shows the portion of the arena currently visible in the main view.
+  ctx.strokeStyle = '#fff4d6';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(
+    mapX(state.cameraX) + 0.5,
+    mapY(state.cameraY) + 0.5,
+    W * scaleX - 1,
+    H * scaleY - 1,
+  );
+
+  // Keep the wizard visible even when the map is scaled down to a few pixels.
+  ctx.fillStyle = '#203b86';
+  ctx.fillRect(mapX(state.player.x) - 1.5, mapY(state.player.y) - 1.5, 3, 3);
+  ctx.fillStyle = '#ffe45c';
+  ctx.fillRect(mapX(state.player.x) - 0.5, mapY(state.player.y) - 0.5, 1, 1);
+}
+
 export function drawWorld(ctx, state, world) {
   const ground = GROUND_PALETTES[Math.min(state.stage, 3)] ?? GROUND_PALETTES[3];
   ctx.fillStyle = ground.base;
@@ -121,6 +173,8 @@ export function drawWorld(ctx, state, world) {
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
   ctx.textAlign = 'right';
   ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${attackDamage(state.player.level)}`, W - 10, 42);
+
+  drawMinimap(ctx, state, world, ground);
 
   if (state.stageStartTimer > 0 && !state.defeated && !state.levelComplete) {
     ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, W, H);
