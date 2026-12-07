@@ -68,7 +68,7 @@ function drawBoundaryWall(ctx, state, ground) {
 }
 
 function drawMinimap(ctx, state, world, ground) {
-  const frame = { x: W - 82, y: 51, width: 76, height: 47 };
+  const frame = { x: W - 82, y: H - 53, width: 76, height: 47 };
   const map = { x: frame.x + 4, y: frame.y + 4, width: 68, height: 38 };
   const scaleX = map.width / WORLD_WIDTH;
   const scaleY = map.height / WORLD_HEIGHT;
