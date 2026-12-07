@@ -6,6 +6,7 @@ export const LEVELS = [
 export const LEVEL_SCALING = {
   enemyCountIncrease: 20,
   monsterSpeedIncrease: 10,
+  aggroRangeIncrease: 8,
   maximumMonsterSpeed: 95,
 };
 

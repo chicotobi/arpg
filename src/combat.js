@@ -7,7 +7,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants.js';
-import { getLevelConfig } from './config.js';
+import { getLevelConfig, LEVEL_SCALING } from './config.js';
 import { attackDamage, gainXp } from './progression.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
@@ -50,12 +50,13 @@ export function updateCombat(state, dt, heldDirections) {
   state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
 
   const levelConfig = getLevelConfig(state.stage);
+  const stageAggroRange = AGGRO_RANGE + (state.stage - 1) * LEVEL_SCALING.aggroRangeIncrease;
   for (const monster of state.monsters) {
     const mx = state.player.x - monster.x;
     const my = state.player.y - monster.y;
     const distance = Math.hypot(mx, my) || 1;
     const enhancedAggro = monster.type === 'elite' || monster.type === 'champion';
-    const aggroRange = enhancedAggro ? AGGRO_RANGE * 1.5 : AGGRO_RANGE;
+    const aggroRange = enhancedAggro ? stageAggroRange * 1.5 : stageAggroRange;
     if (!monster.aggro && distance <= aggroRange) monster.aggro = true;
     if (state.stageStartTimer <= 0 && monster.aggro) {
       const speed = levelConfig.monsterSpeed * (enhancedAggro ? 0.82 : 1);
