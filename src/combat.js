@@ -1,8 +1,8 @@
 import {
   FIREBALL_SPEED,
-  H,
+  VIEW_HEIGHT,
   PLAYER_SPEED,
-  W,
+  VIEW_WIDTH,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants.js';
@@ -42,8 +42,8 @@ export function updateCombat(state, dt, heldDirections) {
   const length = Math.hypot(dx, dy) || 1;
   state.player.x = Math.max(10, Math.min(WORLD_WIDTH - 10, state.player.x + dx / length * PLAYER_SPEED * dt));
   state.player.y = Math.max(14, Math.min(WORLD_HEIGHT - 12, state.player.y + dy / length * PLAYER_SPEED * dt));
-  state.cameraX = Math.max(0, Math.min(WORLD_WIDTH - W, state.player.x - W / 2));
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - H, state.player.y - H / 2));
+  state.cameraX = Math.max(0, Math.min(WORLD_WIDTH - VIEW_WIDTH, state.player.x - VIEW_WIDTH / 2));
+  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
 

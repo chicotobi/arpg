@@ -1,4 +1,4 @@
-import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { VIEW_HEIGHT, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { getLevelConfig, getMonsterConfig } from './config.js';
 
 export const LEVEL_START_GRACE = 1;
@@ -69,7 +69,7 @@ export function startStage(state) {
   state.player.health = HEALTH_MAX;
   state.player.hurtTimer = 0;
   state.cameraX = 0;
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - H, state.player.y - H / 2));
+  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
   state.stageStartTimer = LEVEL_START_GRACE;
   spawnLevelEnemies(state, state.stage);
 }
@@ -89,7 +89,7 @@ export function resetRun(state) {
   state.levelComplete = false;
   state.score = 0;
   state.cameraX = 0;
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - H, state.player.y - H / 2));
+  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
   startStage(state);
 }
 

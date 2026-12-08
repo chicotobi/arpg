@@ -1,4 +1,4 @@
-import { H, W } from './constants.js';
+import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 
 const keyDirections = {
   ArrowUp: 'up', w: 'up', W: 'up',
@@ -17,8 +17,8 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction }) {
     const bounds = canvas.getBoundingClientRect();
     const camera = getCamera();
     onCast(
-      (event.clientX - bounds.left) * W / bounds.width + camera.x,
-      (event.clientY - bounds.top) * H / bounds.height + camera.y,
+      (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width + camera.x,
+      (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height + camera.y,
     );
   }
 

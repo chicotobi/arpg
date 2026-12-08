@@ -1,4 +1,4 @@
-import { H, W, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
 import { attackDamage, xpNeededForLevel } from './progression.js';
 
@@ -68,7 +68,7 @@ function drawBoundaryWall(ctx, state, ground) {
 }
 
 function drawMinimap(ctx, state, world, ground) {
-  const frame = { x: W - 82, y: H - 53, width: 76, height: 47 };
+  const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
   const map = { x: frame.x + 4, y: frame.y + 4, width: 68, height: 38 };
   const scaleX = map.width / WORLD_WIDTH;
   const scaleY = map.height / WORLD_HEIGHT;
@@ -108,8 +108,8 @@ function drawMinimap(ctx, state, world, ground) {
   ctx.strokeRect(
     mapX(state.cameraX) + 0.5,
     mapY(state.cameraY) + 0.5,
-    W * scaleX - 1,
-    H * scaleY - 1,
+    VIEW_WIDTH * scaleX - 1,
+    VIEW_HEIGHT * scaleY - 1,
   );
 
   // Keep the wizard visible even when the map is scaled down to a few pixels.
@@ -122,24 +122,24 @@ function drawMinimap(ctx, state, world, ground) {
 export function drawWorld(ctx, state, world) {
   const ground = GROUND_PALETTES[Math.min(state.stage, 3)] ?? GROUND_PALETTES[3];
   ctx.fillStyle = ground.base;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   ctx.fillStyle = ground.grass;
   for (const [x, y] of world.grass) {
     const screenX = x - state.cameraX;
     const screenY = y - state.cameraY;
-    if (screenX >= 0 && screenX < W && screenY >= 0 && screenY < H) ctx.fillRect(screenX, screenY, 1, 1);
+    if (screenX >= 0 && screenX < VIEW_WIDTH && screenY >= 0 && screenY < VIEW_HEIGHT) ctx.fillRect(screenX, screenY, 1, 1);
   }
   for (const tree of world.trees) {
     const screenX = tree.x - state.cameraX;
     const screenY = tree.y - state.cameraY;
-    if (screenX >= -16 && screenX < W + 16 && screenY >= -16 && screenY < H + 16) {
+    if (screenX >= -16 && screenX < VIEW_WIDTH + 16 && screenY >= -16 && screenY < VIEW_HEIGHT + 16) {
       drawTree(ctx, { ...tree, x: screenX, y: screenY });
     }
   }
   for (const stone of world.stones) {
     const screenX = stone.x - state.cameraX;
     const screenY = stone.y - state.cameraY;
-    if (screenX >= -10 && screenX < W + 10 && screenY >= -10 && screenY < H + 10) {
+    if (screenX >= -10 && screenX < VIEW_WIDTH + 10 && screenY >= -10 && screenY < VIEW_HEIGHT + 10) {
       drawStone(ctx, { ...stone, x: screenX, y: screenY });
     }
   }
@@ -160,7 +160,7 @@ export function drawWorld(ctx, state, world) {
 
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
   ctx.textAlign = 'left'; ctx.fillText('STAGE ' + state.stage, 10, 9);
-  ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + state.monsters.length, W - 10, 9);
+  ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + state.monsters.length, VIEW_WIDTH - 10, 9);
   ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i < state.player.health ? '#e95143' : '#593f3a';
@@ -168,27 +168,27 @@ export function drawWorld(ctx, state, world) {
   }
 
   const xpNeeded = xpNeededForLevel(state.player.level);
-  ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, W - 20, 5);
-  ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (W - 20) * state.player.xp / xpNeeded, 5);
+  ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, VIEW_WIDTH - 20, 5);
+  ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (VIEW_WIDTH - 20) * state.player.xp / xpNeeded, 5);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${attackDamage(state.player.level)}`, W - 10, 42);
+  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${attackDamage(state.player.level)}`, VIEW_WIDTH - 10, 42);
 
   drawMinimap(ctx, state, world, ground);
 
   if (state.stageStartTimer > 0 && !state.defeated && !state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('READY', W / 2, H / 2 - 7);
+    ctx.fillText('READY', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 7);
     ctx.textAlign = 'left';
   }
 
   if (state.defeated || state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(state.defeated ? 'GAME OVER' : 'STAGE CLEAR', W / 2, H / 2 - 30);
+    ctx.fillText(state.defeated ? 'GAME OVER' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`STAGE ${state.stage}  •  SLIMES ${state.score}`, W / 2, H / 2 - 8);
+    ctx.fillText(`STAGE ${state.stage}  •  SLIMES ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
     ctx.textAlign = 'left';
   }
 }

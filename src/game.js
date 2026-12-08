@@ -1,4 +1,3 @@
-import { H } from './constants.js';
 import { castFireball, updateCombat } from './combat.js';
 import { advanceLevel, createGameState, resetRun } from './progression.js';
 import { createInput } from './input.js';
