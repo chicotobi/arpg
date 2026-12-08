@@ -37,11 +37,17 @@ export function drawStone(ctx, stone) {
 
 export function drawMonster(ctx, monster) {
   const { x, y } = monster;
-  const colors = ['#206b3a', '#319b50', '#86dc63'];
+  const level = Number.isInteger(monster.level) && monster.level > 0 ? monster.level : 1;
+  const hue = (135 + (level - 1) * 47) % 360;
+  const colors = [
+    `hsl(${hue}, 55%, 27%)`,
+    `hsl(${hue}, 55%, 40%)`,
+    `hsl(${hue}, 65%, 63%)`,
+  ];
   ctx.fillStyle = colors[0]; ctx.fillRect(x - 11, y - 2, 22, 10);
   ctx.fillStyle = colors[1]; ctx.fillRect(x - 9, y - 8, 18, 12);
   ctx.fillStyle = colors[2]; ctx.fillRect(x - 6, y - 6, 12, 6);
-  ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
+  ctx.fillStyle = `hsl(${hue}, 50%, 12%)`; ctx.fillRect(x - 4, y - 3, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2);
   ctx.fillStyle = colors[0]; ctx.fillRect(x - 7, y + 8, 4, 3); ctx.fillRect(x + 3, y + 8, 4, 3);
   if (monster.maxHp > 1) {
     ctx.fillStyle = '#183b2c'; ctx.fillRect(x - 8, y - 13, 16, 2);
