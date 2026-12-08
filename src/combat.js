@@ -4,6 +4,7 @@ import { attackDamage, gainXp } from './progression.js';
 import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
+const FIREBALL_LIFETIME = 0.8;
 const HURT_COOLDOWN = 0.85;
 
 export function castFireball(state, targetX, targetY) {
@@ -25,7 +26,7 @@ export function castFireball(state, targetX, targetY) {
       vx: Math.cos(angle) * FIREBALL_SPEED,
       vy: Math.sin(angle) * FIREBALL_SPEED,
       damage,
-      life: 1.4,
+      life: FIREBALL_LIFETIME,
     });
   }
 }

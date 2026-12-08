@@ -59,6 +59,7 @@ export function canHitEnemy(enemy, x, y) {
 export function damageEnemy(enemy, amount) {
   enemy.hp -= amount;
   enemy.hitTimer = HIT_COOLDOWN;
+  enemy.aggro = true;
   return enemy.hp <= 0;
 }
 
