@@ -1,12 +1,27 @@
 import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
-import { attackDamage, xpNeededForLevel } from './progression.js';
+import { drawFireball, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
 
 const GROUND_PALETTES = {
   1: { base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d' },
   2: { base: '#4a86c5', grass: '#366da6', border: '#3f78b3' },
   3: { base: '#bd5656', grass: '#9e3e3e', border: '#9f4a4a' },
 };
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+export function groundPalette(stage) {
+  return GROUND_PALETTES[Math.min(stage, 3)] ?? GROUND_PALETTES[3];
+}
+
+export function clampToArena(entity) {
+  entity.x = clamp(entity.x, 10, WORLD_WIDTH - 10);
+  entity.y = clamp(entity.y, 14, WORLD_HEIGHT - 12);
+}
+
+export function centerCamera(state) {
+  state.cameraX = clamp(state.player.x - VIEW_WIDTH / 2, 0, WORLD_WIDTH - VIEW_WIDTH);
+  state.cameraY = clamp(state.player.y - VIEW_HEIGHT / 2, 0, WORLD_HEIGHT - VIEW_HEIGHT);
+}
 
 export function createWorld() {
   return {
@@ -67,60 +82,8 @@ function drawBoundaryWall(ctx, state, ground) {
   drawVerticalWall(ctx, WORLD_WIDTH - 10, cameraX, cameraY, ground);
 }
 
-function drawMinimap(ctx, state, world, ground) {
-  const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
-  const map = { x: frame.x + 4, y: frame.y + 4, width: 68, height: 38 };
-  const scaleX = map.width / WORLD_WIDTH;
-  const scaleY = map.height / WORLD_HEIGHT;
-  const mapX = (worldX) => map.x + worldX * scaleX;
-  const mapY = (worldY) => map.y + worldY * scaleY;
-
-  ctx.fillStyle = 'rgba(20, 35, 30, 0.88)';
-  ctx.fillRect(frame.x, frame.y, frame.width, frame.height);
-  ctx.strokeStyle = '#fff4d6';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.width - 1, frame.height - 1);
-  ctx.fillStyle = ground.base;
-  ctx.fillRect(map.x, map.y, map.width, map.height);
-
-  // Small scenery marks establish the full arena layout without obscuring actors.
-  ctx.fillStyle = ground.grass;
-  for (const [x, y] of world.grass) {
-    ctx.fillRect(mapX(x), mapY(y), 0.7, 0.7);
-  }
-  ctx.fillStyle = '#28683b';
-  for (const tree of world.trees) {
-    ctx.fillRect(mapX(tree.x) - 0.6, mapY(tree.y) - 0.6, 1.5, 1.5);
-  }
-  ctx.fillStyle = '#a8a58d';
-  for (const stone of world.stones) {
-    ctx.fillRect(mapX(stone.x) - 0.4, mapY(stone.y) - 0.4, 1, 1);
-  }
-
-  ctx.fillStyle = '#f2c84b';
-  for (const monster of state.monsters) {
-    ctx.fillRect(mapX(monster.x) - 1, mapY(monster.y) - 1, 2, 2);
-  }
-
-  // The rectangle shows the portion of the arena currently visible in the main view.
-  ctx.strokeStyle = '#fff4d6';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(
-    mapX(state.cameraX) + 0.5,
-    mapY(state.cameraY) + 0.5,
-    VIEW_WIDTH * scaleX - 1,
-    VIEW_HEIGHT * scaleY - 1,
-  );
-
-  // Keep the wizard visible even when the map is scaled down to a few pixels.
-  ctx.fillStyle = '#203b86';
-  ctx.fillRect(mapX(state.player.x) - 1.5, mapY(state.player.y) - 1.5, 3, 3);
-  ctx.fillStyle = '#ffe45c';
-  ctx.fillRect(mapX(state.player.x) - 0.5, mapY(state.player.y) - 0.5, 1, 1);
-}
-
 export function drawWorld(ctx, state, world) {
-  const ground = GROUND_PALETTES[Math.min(state.stage, 3)] ?? GROUND_PALETTES[3];
+  const ground = groundPalette(state.stage);
   ctx.fillStyle = ground.base;
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   ctx.fillStyle = ground.grass;
@@ -148,47 +111,12 @@ export function drawWorld(ctx, state, world) {
   for (const monster of state.monsters) {
     drawMonster(ctx, { ...monster, x: monster.x - state.cameraX, y: monster.y - state.cameraY });
   }
-  if (state.player.hurtTimer <= 0 || Math.floor(state.player.hurtTimer * 12) % 2 === 0) {
-    drawWizard(ctx, state.player.x - state.cameraX, state.player.y - state.cameraY);
+  const { player } = state;
+  // Blink while invulnerable after taking a hit.
+  if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) {
+    drawWizard(ctx, { ...player, x: player.x - state.cameraX, y: player.y - state.cameraY });
   }
   for (const ball of state.fireballs) {
-    const screenX = ball.x - state.cameraX;
-    const screenY = ball.y - state.cameraY;
-    ctx.fillStyle = '#ff832e'; ctx.fillRect(screenX - 4, screenY - 4, 8, 8);
-    ctx.fillStyle = '#ffe45c'; ctx.fillRect(screenX - 2, screenY - 2, 4, 4);
-  }
-
-  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.fillText('STAGE ' + state.stage, 10, 9);
-  ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + state.monsters.length, VIEW_WIDTH - 10, 9);
-  ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < state.player.health ? '#e95143' : '#593f3a';
-    ctx.fillRect(27 + i * 10, 23, 7, 6);
-  }
-
-  const xpNeeded = xpNeededForLevel(state.player.level);
-  ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, VIEW_WIDTH - 20, 5);
-  ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (VIEW_WIDTH - 20) * state.player.xp / xpNeeded, 5);
-  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${attackDamage(state.player.level)}`, VIEW_WIDTH - 10, 42);
-
-  drawMinimap(ctx, state, world, ground);
-
-  if (state.stageStartTimer > 0 && !state.defeated && !state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('READY', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 7);
-    ctx.textAlign = 'left';
-  }
-
-  if (state.defeated || state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(state.defeated ? 'GAME OVER' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
-    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`STAGE ${state.stage}  •  SLIMES ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
-    ctx.textAlign = 'left';
+    drawFireball(ctx, { ...ball, x: ball.x - state.cameraX, y: ball.y - state.cameraY });
   }
 }

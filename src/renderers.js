@@ -1,4 +1,5 @@
-export function drawWizard(ctx, x, y) {
+export function drawWizard(ctx, wizard) {
+  const { x, y } = wizard;
   ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10, 12, 8);
   ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7, 16, 5);
   ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5, 10, 8);
@@ -47,4 +48,10 @@ export function drawMonster(ctx, monster) {
     ctx.fillStyle = '#ffe45c';
     ctx.fillRect(x - 8, y - 13, 16 * monster.hp / monster.maxHp, 2);
   }
+}
+
+export function drawFireball(ctx, fireball) {
+  const { x, y } = fireball;
+  ctx.fillStyle = '#ff832e'; ctx.fillRect(x - 4, y - 4, 8, 8);
+  ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 2, y - 2, 4, 4);
 }

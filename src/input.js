@@ -28,13 +28,9 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction }) {
       event.preventDefault();
       heldDirections.add(direction);
     }
-    if (event.key === ' ' && (eventTargetIsGameOver() || eventTargetIsComplete())) onAction();
+    // Space only acts in terminal states (game over / stage clear), i.e. when casting is disabled.
+    if (event.key === ' ' && !canCast()) onAction();
   }
-
-  // The host provides state through canCast; action keys are only actionable in a terminal state.
-  // These callbacks avoid giving the input module ownership of game state.
-  function eventTargetIsGameOver() { return !canCast() && !eventTargetIsComplete(); }
-  function eventTargetIsComplete() { return !canCast() && onAction.levelComplete?.() === true; }
 
   function onKeyUp(event) {
     const direction = keyDirections[event.key];

@@ -8,9 +8,14 @@ This is a dependency-free browser ARPG built with HTML Canvas and native JavaScr
 
 - `src/constants.js`: shared canvas and gameplay dimensions/constants.
 - `src/config.js`: arena population and monster-level scaling.
-- `src/renderers.js`: Canvas drawing helpers for the wizard, monsters, and scenery.
+- `src/renderers.js`: Canvas drawing helpers for the wizard, monsters, fireballs, and scenery.
 - `src/input.js`: keyboard and touch pointer input.
-- `src/game.js`: game state, update loop, spawning, combat, reset, and orchestration.
+- `src/world.js`: scenery generation, arena bounds/camera helpers, and world-space drawing.
+- `src/hud.js`: status bar, minimap, and READY / GAME OVER / STAGE CLEAR overlays.
+- `src/enemy.js`: enemy creation, stage spawning, chase AI, and damage handling.
+- `src/combat.js`: player movement, fireball casting, and per-frame combat update.
+- `src/progression.js`: game state, stage start/reset, XP and leveling.
+- `src/game.js`: DOM wiring, input callbacks, and the main loop.
 
 ## Development guidelines
 

@@ -1,14 +1,10 @@
-import {
-  FIREBALL_SPEED,
-  VIEW_HEIGHT,
-  PLAYER_SPEED,
-  VIEW_WIDTH,
-  WORLD_HEIGHT,
-  WORLD_WIDTH,
-} from './constants.js';
+import { FIREBALL_SPEED, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { canHitEnemy, damageEnemy, enemyXpReward, updateEnemy } from './enemy.js';
 import { attackDamage, gainXp } from './progression.js';
+import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
+const HURT_COOLDOWN = 0.85;
 
 export function castFireball(state, targetX, targetY) {
   if (state.defeated || state.levelComplete) return;
@@ -34,53 +30,54 @@ export function castFireball(state, targetX, targetY) {
   }
 }
 
-export function updateCombat(state, dt, heldDirections) {
-  if (state.defeated || state.levelComplete) return;
-
+function movePlayer(state, dt, heldDirections) {
+  const { player } = state;
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
-  state.player.x = Math.max(10, Math.min(WORLD_WIDTH - 10, state.player.x + dx / length * PLAYER_SPEED * dt));
-  state.player.y = Math.max(14, Math.min(WORLD_HEIGHT - 12, state.player.y + dy / length * PLAYER_SPEED * dt));
-  state.cameraX = Math.max(0, Math.min(WORLD_WIDTH - VIEW_WIDTH, state.player.x - VIEW_WIDTH / 2));
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
-  state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
-  state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
+  player.x += dx / length * PLAYER_SPEED * dt;
+  player.y += dy / length * PLAYER_SPEED * dt;
+  clampToArena(player);
+  centerCamera(state);
+}
 
+function hurtPlayer(state) {
+  if (state.player.hurtTimer > 0) return;
+  state.player.health -= 1;
+  state.player.hurtTimer = HURT_COOLDOWN;
+  if (state.player.health <= 0) state.defeated = true;
+}
+
+function updateEnemies(state, dt) {
+  const canAct = state.stageStartTimer <= 0;
   for (const monster of state.monsters) {
-    const mx = state.player.x - monster.x;
-    const my = state.player.y - monster.y;
-    const distance = Math.hypot(mx, my) || 1;
-    if (!monster.aggro && distance <= monster.aggroRange) monster.aggro = true;
-    if (state.stageStartTimer <= 0 && monster.aggro) {
-      monster.x = Math.max(10, Math.min(WORLD_WIDTH - 10, monster.x + mx / distance * monster.speed * dt));
-      monster.y = Math.max(14, Math.min(WORLD_HEIGHT - 12, monster.y + my / distance * monster.speed * dt));
-    }
-    monster.hitTimer = Math.max(0, monster.hitTimer - dt);
-    if (state.stageStartTimer <= 0 && monster.aggro && distance < 15 && state.player.hurtTimer <= 0) {
-      state.player.health -= 1;
-      state.player.hurtTimer = 0.85;
-      if (state.player.health <= 0) state.defeated = true;
-    }
+    if (updateEnemy(monster, state.player, dt, canAct)) hurtPlayer(state);
   }
+}
 
+function updateFireballs(state, dt) {
   for (const ball of state.fireballs) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
-    for (const monster of state.monsters) {
-      if (monster.hitTimer <= 0 && Math.hypot(ball.x - monster.x, ball.y - monster.y) < 12) {
-        monster.hp -= ball.damage;
-        monster.hitTimer = 0.12;
-        ball.life = 0;
-        if (monster.hp <= 0) {
-          state.score++;
-          gainXp(state, 1 + (monster.level - 1) * 2);
-        }
-        break;
-      }
+    const target = state.monsters.find(monster => canHitEnemy(monster, ball.x, ball.y));
+    if (!target) continue;
+    ball.life = 0;
+    if (damageEnemy(target, ball.damage)) {
+      state.score++;
+      gainXp(state, enemyXpReward(target));
     }
   }
+}
+
+export function updateCombat(state, dt, heldDirections) {
+  if (state.defeated || state.levelComplete) return;
+
+  movePlayer(state, dt, heldDirections);
+  state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
+  state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
+  updateEnemies(state, dt);
+  updateFireballs(state, dt);
 
   state.monsters = state.monsters.filter(monster => monster.hp > 0);
   state.fireballs = state.fireballs.filter(ball =>

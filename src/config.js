@@ -1,4 +1,6 @@
 // Fixed enemy populations and per-monster level scaling.
+import { AGGRO_RANGE } from './constants.js';
+
 export const LEVELS = [
   { enemyCount: 10 },
 ];
@@ -36,6 +38,6 @@ export function getMonsterConfig(level) {
       LEVEL_SCALING.maximumMonsterSpeed,
       LEVELS[0].monsterSpeed ?? 23 + (level - 1) * LEVEL_SCALING.monsterSpeedIncrease,
     ),
-    aggroRange: 82 + (level - 1) * LEVEL_SCALING.aggroRangeIncrease,
+    aggroRange: AGGRO_RANGE + (level - 1) * LEVEL_SCALING.aggroRangeIncrease,
   };
 }

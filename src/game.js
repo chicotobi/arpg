@@ -1,4 +1,5 @@
 import { castFireball, updateCombat } from './combat.js';
+import { drawHud } from './hud.js';
 import { advanceLevel, createGameState, resetRun } from './progression.js';
 import { createInput } from './input.js';
 import { createWorld, drawWorld } from './world.js';
@@ -52,6 +53,7 @@ function frame(now) {
   updateCombat(state, dt, input.heldDirections);
   syncActionButton();
   drawWorld(ctx, state, world);
+  drawHud(ctx, state, world);
   requestAnimationFrame(frame);
 }
 

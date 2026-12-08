@@ -1,7 +1,9 @@
-import { VIEW_HEIGHT, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getLevelConfig, getMonsterConfig } from './config.js';
+import { HEALTH_MAX, WORLD_HEIGHT } from './constants.js';
+import { spawnStageEnemies } from './enemy.js';
+import { centerCamera } from './world.js';
 
 export const LEVEL_START_GRACE = 1;
+const PLAYER_START_X = 48;
 
 export function xpNeededForLevel(level) {
   return 5 * level;
@@ -30,66 +32,22 @@ export function createGameState() {
   };
 }
 
-function spawnLevelEnemies(state, stage) {
-  const levelConfig = getLevelConfig(stage);
-  const columns = Math.ceil(Math.sqrt(levelConfig.enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
-  const rows = Math.ceil(levelConfig.enemyCount / columns);
-
-  for (let i = 0; i < levelConfig.enemyCount; i++) {
-    // Each stage introduces monsters up to that stage's level; earlier levels remain possible.
-    const level = 1 + Math.floor(Math.random() * stage);
-    const monsterConfig = getMonsterConfig(level);
-    const column = i % columns;
-    const row = Math.floor(i / columns);
-    const cellWidth = WORLD_WIDTH / columns;
-    const cellHeight = WORLD_HEIGHT / rows;
-    // Spread the fixed enemy population across the whole arena, away from the start.
-    const x = Math.max(100, (column + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.35);
-    const y = (row + 0.5) * cellHeight + (Math.random() - 0.5) * cellHeight * 0.35;
-
-    state.monsters.push({
-      x: Math.min(WORLD_WIDTH - 20, x),
-      y: Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
-      level,
-      hp: monsterConfig.maxHp,
-      maxHp: monsterConfig.maxHp,
-      speed: monsterConfig.speed,
-      aggroRange: monsterConfig.aggroRange,
-      hitTimer: 0,
-      aggro: false,
-    });
-  }
-}
-
 export function startStage(state) {
-  state.monsters = [];
   state.fireballs = [];
-  state.player.x = 48;
+  state.player.x = PLAYER_START_X;
   state.player.y = WORLD_HEIGHT / 2;
   state.player.health = HEALTH_MAX;
   state.player.hurtTimer = 0;
-  state.cameraX = 0;
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
+  centerCamera(state);
   state.stageStartTimer = LEVEL_START_GRACE;
-  spawnLevelEnemies(state, state.stage);
+  state.monsters = spawnStageEnemies(state.stage);
 }
 
 export function resetRun(state) {
-  state.player = {
-    x: 48,
-    y: WORLD_HEIGHT / 2,
-    health: HEALTH_MAX,
-    hurtTimer: 0,
-    level: state.savedLevel,
-    xp: state.savedXp,
-  };
-  state.monsters = [];
-  state.fireballs = [];
+  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: HEALTH_MAX, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp };
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;
-  state.cameraX = 0;
-  state.cameraY = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, state.player.y - VIEW_HEIGHT / 2));
   startStage(state);
 }
 
