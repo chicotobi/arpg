@@ -57,4 +57,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+reset();
 requestAnimationFrame(frame);
