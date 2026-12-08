@@ -1,6 +1,6 @@
-// Fixed enemy populations and difficulty settings for each player level.
+// Fixed enemy populations and per-monster level scaling.
 export const LEVELS = [
-  { enemyCount: 10, monsterSpeed: 23 },
+  { enemyCount: 10 },
 ];
 
 export const LEVEL_SCALING = {
@@ -10,24 +10,11 @@ export const LEVEL_SCALING = {
   maximumMonsterSpeed: 95,
 };
 
-export function getEnemyProbabilities(level) {
+export function getLevelConfig(level) {
   if (level < 1) {
     throw new RangeError('Level must be at least 1');
   }
 
-  const normalWeight = Math.max(20, 100 - (level - 1) * 10);
-  const eliteWeight = level < 3 ? 0 : Math.min(60, (level - 2) * 20);
-  const championWeight = level < 5 ? 0 : Math.min(80, (level - 4) * 20);
-  const totalWeight = normalWeight + eliteWeight + championWeight;
-
-  return {
-    enemy_1: Number((normalWeight / totalWeight).toFixed(3)),
-    enemy_2: Number((eliteWeight / totalWeight).toFixed(3)),
-    enemy_3: Number((championWeight / totalWeight).toFixed(3)),
-  };
-}
-
-export function getLevelConfig(level) {
   const configuredLevel = LEVELS[level - 1];
   if (configuredLevel) return configuredLevel;
 
@@ -35,9 +22,20 @@ export function getLevelConfig(level) {
   const extraLevels = level - LEVELS.length;
   return {
     enemyCount: lastLevel.enemyCount + extraLevels * LEVEL_SCALING.enemyCountIncrease,
-    monsterSpeed: Math.min(
+  };
+}
+
+export function getMonsterConfig(level) {
+  if (!Number.isInteger(level) || level < 1) {
+    throw new RangeError('Monster level must be a positive integer');
+  }
+
+  return {
+    maxHp: 1 + (level - 1) * 2,
+    speed: Math.min(
       LEVEL_SCALING.maximumMonsterSpeed,
-      lastLevel.monsterSpeed + extraLevels * LEVEL_SCALING.monsterSpeedIncrease,
+      LEVELS[0].monsterSpeed ?? 23 + (level - 1) * LEVEL_SCALING.monsterSpeedIncrease,
     ),
+    aggroRange: 82 + (level - 1) * LEVEL_SCALING.aggroRangeIncrease,
   };
 }

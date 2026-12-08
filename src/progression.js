@@ -1,5 +1,5 @@
 import { H, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getEnemyProbabilities, getLevelConfig } from './config.js';
+import { getLevelConfig, getMonsterConfig } from './config.js';
 
 export const LEVEL_START_GRACE = 1;
 
@@ -30,20 +30,15 @@ export function createGameState() {
   };
 }
 
-function spawnLevelEnemies(state, level) {
-  const levelConfig = getLevelConfig(level);
-  const enemyProbabilities = getEnemyProbabilities(level);
+function spawnLevelEnemies(state, stage) {
+  const levelConfig = getLevelConfig(stage);
   const columns = Math.ceil(Math.sqrt(levelConfig.enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(levelConfig.enemyCount / columns);
 
   for (let i = 0; i < levelConfig.enemyCount; i++) {
-    const roll = Math.random();
-    const type = roll < enemyProbabilities.enemy_1
-      ? 'normal'
-      : roll < enemyProbabilities.enemy_1 + enemyProbabilities.enemy_2
-        ? 'elite'
-        : 'champion';
-    const maxHp = type === 'champion' ? 5 : type === 'elite' ? 3 : 1;
+    // Each stage introduces monsters up to that stage's level; earlier levels remain possible.
+    const level = 1 + Math.floor(Math.random() * stage);
+    const monsterConfig = getMonsterConfig(level);
     const column = i % columns;
     const row = Math.floor(i / columns);
     const cellWidth = WORLD_WIDTH / columns;
@@ -55,11 +50,11 @@ function spawnLevelEnemies(state, level) {
     state.monsters.push({
       x: Math.min(WORLD_WIDTH - 20, x),
       y: Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
-      hp: maxHp,
-      maxHp,
-      type,
-      elite: type === 'elite',
-      champion: type === 'champion',
+      level,
+      hp: monsterConfig.maxHp,
+      maxHp: monsterConfig.maxHp,
+      speed: monsterConfig.speed,
+      aggroRange: monsterConfig.aggroRange,
       hitTimer: 0,
       aggro: false,
     });

@@ -97,8 +97,8 @@ function drawMinimap(ctx, state, world, ground) {
     ctx.fillRect(mapX(stone.x) - 0.4, mapY(stone.y) - 0.4, 1, 1);
   }
 
+  ctx.fillStyle = '#f2c84b';
   for (const monster of state.monsters) {
-    ctx.fillStyle = monster.type === 'champion' ? '#e95143' : monster.type === 'elite' ? '#ffe45c' : '#f2c84b';
     ctx.fillRect(mapX(monster.x) - 1, mapY(monster.y) - 1, 2, 2);
   }
 
