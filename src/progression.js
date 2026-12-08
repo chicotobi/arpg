@@ -36,7 +36,6 @@ export function startStage(state) {
   state.fireballs = [];
   state.player.x = PLAYER_START_X;
   state.player.y = WORLD_HEIGHT / 2;
-  state.player.health = HEALTH_MAX;
   state.player.hurtTimer = 0;
   centerCamera(state);
   state.stageStartTimer = LEVEL_START_GRACE;
@@ -65,7 +64,6 @@ export function gainXp(state, amount) {
   while (state.player.xp >= xpNeeded) {
     state.player.xp -= xpNeeded;
     state.player.level++;
-    state.player.health = HEALTH_MAX;
     xpNeeded = xpNeededForLevel(state.player.level);
   }
   state.savedLevel = state.player.level;
