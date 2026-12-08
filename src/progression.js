@@ -6,7 +6,7 @@ export const LEVEL_START_GRACE = 1;
 const PLAYER_START_X = 48;
 
 export function xpNeededForLevel(level) {
-  return 5 * level;
+  return 10 * level;
 }
 
 export function attackDamage(level) {
@@ -18,6 +18,7 @@ export function createGameState() {
     player: null,
     monsters: [],
     fireballs: [],
+    fireballCooldown: 0,
     heartContainer: null,
     stage: 1,
     stageStartTimer: 0,
@@ -36,6 +37,7 @@ export function createGameState() {
 
 export function startStage(state) {
   state.fireballs = [];
+  state.fireballCooldown = 0;
   state.heartContainer = null;
   state.player.x = PLAYER_START_X;
   state.player.y = WORLD_HEIGHT / 2;
