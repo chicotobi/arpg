@@ -1,4 +1,4 @@
-import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { attackDamage, xpNeededForLevel } from './progression.js';
 import { groundPalette } from './world.js';
 
@@ -59,9 +59,10 @@ function drawStatus(ctx, state) {
   ctx.textAlign = 'left'; ctx.fillText('STAGE ' + state.stage, 10, 9);
   ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + state.monsters.length, VIEW_WIDTH - 10, 9);
   ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
-  for (let i = 0; i < 5; i++) {
+  const maxHealth = state.player.maxHealth ?? HEALTH_MAX;
+  for (let i = 0; i < maxHealth; i++) {
     ctx.fillStyle = i < state.player.health ? '#e95143' : '#593f3a';
-    ctx.fillRect(27 + i * 10, 23, 7, 6);
+    ctx.fillRect(27 + i * 8, 23, 6, 6);
   }
 
   const xpNeeded = xpNeededForLevel(state.player.level);
@@ -77,6 +78,13 @@ function drawOverlay(ctx, state) {
     ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
     ctx.fillText('READY', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 7);
+    ctx.textAlign = 'left';
+  }
+
+  if (state.heartContainer && !state.defeated) {
+    ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 94, VIEW_HEIGHT - 20, 188, 14);
+    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 17);
     ctx.textAlign = 'left';
   }
 

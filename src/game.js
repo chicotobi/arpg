@@ -24,7 +24,7 @@ function advance() {
 const input = createInput({
   canvas,
   getCamera: () => ({ x: state.cameraX, y: state.cameraY }),
-  canCast: () => !state.defeated && !state.levelComplete,
+  canCast: () => !state.defeated && !state.levelComplete && !state.heartContainer,
   onCast: (x, y) => castFireball(state, x, y),
   onAction: () => {
     if (state.levelComplete) advance();
@@ -57,5 +57,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-reset();
 requestAnimationFrame(frame);

@@ -56,6 +56,19 @@ export function drawMonster(ctx, monster) {
   }
 }
 
+export function drawHeartContainer(ctx, container) {
+  const { x, y } = container;
+  ctx.fillStyle = 'rgba(20, 35, 30, 0.35)'; ctx.fillRect(x - 12, y + 8, 24, 4);
+  ctx.fillStyle = '#75482d'; ctx.fillRect(x - 10, y + 1, 20, 9);
+  ctx.fillStyle = '#c28a3d'; ctx.fillRect(x - 9, y + 2, 18, 6);
+  ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 2, y + 3, 4, 4);
+  ctx.fillStyle = '#e95143';
+  ctx.fillRect(x - 6, y - 9, 4, 4); ctx.fillRect(x + 2, y - 9, 4, 4);
+  ctx.fillRect(x - 8, y - 7, 16, 4); ctx.fillRect(x - 8, y - 3, 16, 4);
+  ctx.fillRect(x - 6, y + 1, 12, 3); ctx.fillRect(x - 4, y + 4, 8, 3); ctx.fillRect(x - 2, y + 7, 4, 2);
+  ctx.fillStyle = '#ff9b8d'; ctx.fillRect(x - 4, y - 7, 3, 2);
+}
+
 export function drawFireball(ctx, fireball) {
   const { x, y } = fireball;
   ctx.fillStyle = '#ff832e'; ctx.fillRect(x - 4, y - 4, 8, 8);

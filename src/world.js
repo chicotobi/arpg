@@ -1,5 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { drawFireball, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawFireball, drawHeartContainer, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
 
 const GROUND_PALETTES = {
   1: { base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d' },
@@ -108,6 +108,9 @@ export function drawWorld(ctx, state, world) {
   }
 
   drawBoundaryWall(ctx, state, ground);
+  if (state.heartContainer) {
+    drawHeartContainer(ctx, { ...state.heartContainer, x: state.heartContainer.x - state.cameraX, y: state.heartContainer.y - state.cameraY });
+  }
   for (const monster of state.monsters) {
     drawMonster(ctx, { ...monster, x: monster.x - state.cameraX, y: monster.y - state.cameraY });
   }

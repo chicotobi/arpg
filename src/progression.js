@@ -1,4 +1,4 @@
-import { HEALTH_MAX, WORLD_HEIGHT } from './constants.js';
+import { HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
 
@@ -18,6 +18,7 @@ export function createGameState() {
     player: null,
     monsters: [],
     fireballs: [],
+    heartContainer: null,
     stage: 1,
     stageStartTimer: 0,
     defeated: false,
@@ -29,11 +30,13 @@ export function createGameState() {
     // Progression persists through a run restart after defeat.
     savedLevel: 1,
     savedXp: 0,
+    savedMaxHealth: HEALTH_MAX,
   };
 }
 
 export function startStage(state) {
   state.fireballs = [];
+  state.heartContainer = null;
   state.player.x = PLAYER_START_X;
   state.player.y = WORLD_HEIGHT / 2;
   state.player.hurtTimer = 0;
@@ -43,7 +46,8 @@ export function startStage(state) {
 }
 
 export function resetRun(state) {
-  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: HEALTH_MAX, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp };
+  const maxHealth = state.savedMaxHealth ?? HEALTH_MAX;
+  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp };
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;

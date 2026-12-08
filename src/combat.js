@@ -6,9 +6,10 @@ import { centerCamera, clampToArena } from './world.js';
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const FIREBALL_LIFETIME = 0.8;
 const HURT_COOLDOWN = 0.85;
+const HEART_PICKUP_RANGE = 14;
 
 export function castFireball(state, targetX, targetY) {
-  if (state.defeated || state.levelComplete) return;
+  if (state.defeated || state.levelComplete || state.heartContainer) return;
   const dx = targetX - state.player.x;
   const dy = targetY - state.player.y;
   const aimAngle = Math.atan2(dy, dx);
@@ -71,19 +72,39 @@ function updateFireballs(state, dt) {
   }
 }
 
+function collectHeartContainer(state) {
+  if (state.monsters.length || state.defeated) return;
+
+  if (!state.heartContainer) {
+    state.fireballs = [];
+    state.heartContainer = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
+  }
+
+  const dx = state.player.x - state.heartContainer.x;
+  const dy = state.player.y - state.heartContainer.y;
+  if (Math.hypot(dx, dy) > HEART_PICKUP_RANGE) return;
+
+  state.player.maxHealth = (state.player.maxHealth ?? HEALTH_MAX) + 1;
+  state.player.health = Math.min(state.player.maxHealth, state.player.health + 1);
+  state.savedMaxHealth = state.player.maxHealth;
+  state.heartContainer = null;
+  state.levelComplete = true;
+}
+
 export function updateCombat(state, dt, heldDirections) {
   if (state.defeated || state.levelComplete) return;
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
-  updateEnemies(state, dt);
-  updateFireballs(state, dt);
+  if (state.monsters.length > 0) {
+    updateEnemies(state, dt);
+    updateFireballs(state, dt);
+    state.monsters = state.monsters.filter(monster => monster.hp > 0);
+    state.fireballs = state.fireballs.filter(ball =>
+      ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
+    );
+  }
 
-  state.monsters = state.monsters.filter(monster => monster.hp > 0);
-  state.fireballs = state.fireballs.filter(ball =>
-    ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
-  );
-
-  if (!state.defeated && state.monsters.length === 0) state.levelComplete = true;
+  collectHeartContainer(state);
 }
