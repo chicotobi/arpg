@@ -5,10 +5,34 @@ import { clampToArena } from './world.js';
 const CONTACT_RANGE = 15;
 const HIT_RADIUS = 12;
 const HIT_COOLDOWN = 0.12;
+const PLAYER_START_X = 48;
+const SPAWN_CLEARANCE = 12;
+const SPAWN_POSITION_ATTEMPTS = 100;
 
 export function createEnemy(level, x, y) {
   const { maxHp, speed, aggroRange } = getMonsterConfig(level);
   return { x, y, level, hp: maxHp, maxHp, speed, aggroRange, hitTimer: 0, aggro: false };
+}
+
+function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
+  let bestPosition = { x: fallbackX, y: fallbackY };
+  let bestDistance = Math.hypot(fallbackX - PLAYER_START_X, fallbackY - WORLD_HEIGHT / 2);
+
+  for (let attempt = 0; attempt < SPAWN_POSITION_ATTEMPTS; attempt++) {
+    const x = 20 + Math.random() * (WORLD_WIDTH - 40);
+    const y = 20 + Math.random() * (WORLD_HEIGHT - 40);
+    const distance = Math.hypot(x - PLAYER_START_X, y - WORLD_HEIGHT / 2);
+
+    if (distance >= minPlayerDistance) return { x, y };
+    if (distance > bestDistance) {
+      bestPosition = { x, y };
+      bestDistance = distance;
+    }
+  }
+
+  // If a later stage's aggro radius leaves very little room, use the safest
+  // sampled location rather than hanging the stage start in a rejection loop.
+  return bestPosition;
 }
 
 export function spawnStageEnemies(stage) {
@@ -24,14 +48,17 @@ export function spawnStageEnemies(stage) {
     const level = 1 + Math.floor(Math.random() * stage);
     const column = i % columns;
     const row = Math.floor(i / columns);
-    // Spread the fixed enemy population across the whole arena, away from the start.
-    const x = Math.max(100, (column + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.35);
-    const y = (row + 0.5) * cellHeight + (Math.random() - 0.5) * cellHeight * 0.35;
-    enemies.push(createEnemy(
-      level,
-      Math.min(WORLD_WIDTH - 20, x),
-      Math.max(20, Math.min(WORLD_HEIGHT - 20, y)),
-    ));
+    // Keep each monster outside its aggro radius (plus a little buffer) from
+    // the player's stage-start position, so the arena opens without aggro.
+    const fallbackX = Math.max(100, (column + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.35);
+    const fallbackY = (row + 0.5) * cellHeight + (Math.random() - 0.5) * cellHeight * 0.35;
+    const safeDistance = getMonsterConfig(level).aggroRange + SPAWN_CLEARANCE;
+    const position = findSpawnPosition(
+      safeDistance,
+      Math.min(WORLD_WIDTH - 20, fallbackX),
+      Math.max(20, Math.min(WORLD_HEIGHT - 20, fallbackY)),
+    );
+    enemies.push(createEnemy(level, position.x, position.y));
   }
   return enemies;
 }
