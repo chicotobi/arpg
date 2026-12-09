@@ -2,6 +2,7 @@ import { castFireball, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
 import { advanceLevel, createGameState, resetRun } from './progression.js';
 import { createInput } from './input.js';
+import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
 
 const canvas = document.querySelector('#game');
@@ -24,7 +25,12 @@ function advance() {
 const input = createInput({
   canvas,
   getCamera: () => ({ x: state.cameraX, y: state.cameraY }),
-  canCast: () => !state.defeated && !state.levelComplete && !state.heartContainer,
+  canCast: () => !state.defeated && !state.levelComplete && !state.heartContainer && state.pendingUpgrades === 0,
+  isChoosing: () => state.pendingUpgrades > 0 && !state.defeated,
+  onChoose: ({ index, screenX, screenY }) => {
+    const choice = index ?? choiceAt(screenX, screenY);
+    if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);
+  },
   onCast: (x, y) => castFireball(state, x, y),
   onAction: () => {
     if (state.levelComplete) advance();

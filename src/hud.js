@@ -1,5 +1,6 @@
 import { HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { attackDamage, xpNeededForLevel } from './progression.js';
+import { xpNeededForLevel } from './progression.js';
+import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { groundPalette } from './world.js';
 
 function drawMinimap(ctx, state, world, ground) {
@@ -70,7 +71,7 @@ function drawStatus(ctx, state) {
   ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (VIEW_WIDTH - 20) * state.player.xp / xpNeeded, 5);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${attackDamage(state.player.level)}`, VIEW_WIDTH - 10, 42);
+  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${fireballDamage(state.player.upgrades.damage)}`, VIEW_WIDTH - 10, 42);
 }
 
 function drawOverlay(ctx, state) {
@@ -98,8 +99,43 @@ function drawOverlay(ctx, state) {
   }
 }
 
+function drawUpgradeChoice(ctx, state) {
+  ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 14px monospace';
+  ctx.fillText('LEVEL UP!', VIEW_WIDTH / 2, 22);
+  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace';
+  const extra = state.pendingUpgrades > 1 ? `  (${state.pendingUpgrades} LEFT)` : '';
+  ctx.fillText('UPGRADE YOUR FIREBALL' + extra, VIEW_WIDTH / 2, 40);
+
+  const { upgrades } = state.player;
+  UPGRADES.forEach((upgrade, index) => {
+    const r = choiceRect(index);
+    const rank = upgrades[upgrade.key];
+    const maxed = rank >= MAX_UPGRADE_RANK;
+    ctx.fillStyle = maxed ? 'rgba(89,63,58,.6)' : 'rgba(32,59,134,.9)';
+    ctx.fillRect(r.x, r.y, r.width, r.height);
+    ctx.strokeStyle = maxed ? '#593f3a' : '#ffe45c'; ctx.lineWidth = 1;
+    ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+
+    ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = maxed ? '#8d7a70' : '#fff4d6';
+    ctx.fillText(`${index + 1} ${upgrade.label}`, r.x + 6, r.y + 4);
+    ctx.font = '7px monospace';
+    ctx.fillText(maxed ? upgrade.describe(rank) + '  MAX' : `${upgrade.describe(rank)} > ${upgrade.describe(rank + 1)}`, r.x + 6, r.y + 13);
+
+    // Rank pips: filled for each upgrade already taken.
+    for (let i = 0; i < MAX_UPGRADE_RANK; i++) {
+      ctx.fillStyle = i < rank ? '#ffe45c' : '#593f3a';
+      ctx.fillRect(r.x + r.width - 34 + i * 10, r.y + 8, 7, 7);
+    }
+  });
+  ctx.textAlign = 'left';
+}
+
 export function drawHud(ctx, state, world) {
   drawStatus(ctx, state);
   drawMinimap(ctx, state, world, groundPalette(state.stage));
   drawOverlay(ctx, state);
+  if (state.pendingUpgrades > 0 && !state.defeated) drawUpgradeChoice(ctx, state);
 }
