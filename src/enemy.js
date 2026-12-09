@@ -91,5 +91,5 @@ export function damageEnemy(enemy, amount) {
 }
 
 export function enemyXpReward(enemy) {
-  return 1 + (enemy.level - 1) * 2;
+  return enemy.level;
 }
