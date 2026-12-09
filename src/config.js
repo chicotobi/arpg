@@ -1,5 +1,3 @@
-import { AGGRO_RANGE } from './constants.js';
-
 export function getLevelConfig(level) {
   return {
     enemyCount: 10 * level,
