@@ -1,16 +1,13 @@
 import { HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
+import { anyUpgradeLeft, createUpgrades } from './upgrades.js';
 
 export const LEVEL_START_GRACE = 1;
 const PLAYER_START_X = 48;
 
 export function xpNeededForLevel(level) {
   return 10 * level;
-}
-
-export function attackDamage(level) {
-  return 1;
 }
 
 export function createGameState() {
@@ -32,6 +29,9 @@ export function createGameState() {
     savedLevel: 1,
     savedXp: 0,
     savedMaxHealth: HEALTH_MAX,
+    savedUpgrades: createUpgrades(),
+    // Level ups waiting for an upgrade choice; the game is frozen while this is > 0.
+    pendingUpgrades: 0,
   };
 }
 
@@ -49,7 +49,7 @@ export function startStage(state) {
 
 export function resetRun(state) {
   const maxHealth = state.savedMaxHealth ?? HEALTH_MAX;
-  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp };
+  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;
@@ -70,6 +70,7 @@ export function gainXp(state, amount) {
   while (state.player.xp >= xpNeeded) {
     state.player.xp -= xpNeeded;
     state.player.level++;
+    if (anyUpgradeLeft(state.player.upgrades)) state.pendingUpgrades++;
     xpNeeded = xpNeededForLevel(state.player.level);
   }
   state.savedLevel = state.player.level;

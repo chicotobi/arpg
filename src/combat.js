@@ -1,26 +1,27 @@
 import { FIREBALL_SPEED, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { canHitEnemy, damageEnemy, enemyXpReward, updateEnemy } from './enemy.js';
-import { attackDamage, gainXp } from './progression.js';
+import { gainXp } from './progression.js';
+import { fireballCooldown, fireballCount, fireballDamage, fireballLifetime } from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
-const FIREBALL_LIFETIME = 0.8;
-const FIREBALL_COOLDOWN = 0.5;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
 
 export function castFireball(state, targetX, targetY) {
-  if (state.defeated || state.levelComplete || state.heartContainer || state.fireballCooldown > 0) return;
+  if (state.defeated || state.levelComplete || state.heartContainer || state.pendingUpgrades > 0 || state.fireballCooldown > 0) return;
   const dx = targetX - state.player.x;
   const dy = targetY - state.player.y;
   const aimAngle = Math.atan2(dy, dx);
-  const fireballCount = 1 + (state.player.level - 1) * 2;
-  const damage = attackDamage(state.player.level);
+  const { upgrades } = state.player;
+  const count = fireballCount(upgrades.number);
+  const damage = fireballDamage(upgrades.damage);
+  const life = fireballLifetime(upgrades.range);
 
-  for (let i = 0; i < fireballCount; i++) {
-    const spread = fireballCount === 1
+  for (let i = 0; i < count; i++) {
+    const spread = count === 1
       ? 0
-      : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (fireballCount - 1);
+      : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (count - 1);
     const angle = aimAngle + spread;
     state.fireballs.push({
       x: state.player.x,
@@ -28,10 +29,10 @@ export function castFireball(state, targetX, targetY) {
       vx: Math.cos(angle) * FIREBALL_SPEED,
       vy: Math.sin(angle) * FIREBALL_SPEED,
       damage,
-      life: FIREBALL_LIFETIME,
+      life,
     });
   }
-  state.fireballCooldown = FIREBALL_COOLDOWN;
+  state.fireballCooldown = fireballCooldown(upgrades.cooldown);
 }
 
 function movePlayer(state, dt, heldDirections) {
@@ -94,7 +95,8 @@ function collectHeartContainer(state) {
 }
 
 export function updateCombat(state, dt, heldDirections) {
-  if (state.defeated || state.levelComplete) return;
+  // A pending level-up choice freezes the whole game until an upgrade is picked.
+  if (state.defeated || state.levelComplete || state.pendingUpgrades > 0) return;
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);

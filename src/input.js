@@ -7,19 +7,22 @@ const keyDirections = {
   ArrowDown: 'down', s: 'down', S: 'down',
 };
 
-export function createInput({ canvas, getCamera, canCast, onCast, onAction }) {
+export function createInput({ canvas, getCamera, canCast, onCast, onAction, isChoosing, onChoose }) {
   const heldDirections = new Set();
   const keysByPointer = new Map();
 
   function onPointerDown(event) {
     event.preventDefault();
-    if (!canCast()) return;
     const bounds = canvas.getBoundingClientRect();
+    const screenX = (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width;
+    const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
+    if (isChoosing()) {
+      onChoose({ screenX, screenY });
+      return;
+    }
+    if (!canCast()) return;
     const camera = getCamera();
-    onCast(
-      (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width + camera.x,
-      (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height + camera.y,
-    );
+    onCast(screenX + camera.x, screenY + camera.y);
   }
 
   function onKeyDown(event) {
@@ -27,6 +30,11 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction }) {
     if (direction) {
       event.preventDefault();
       heldDirections.add(direction);
+    }
+    if (isChoosing()) {
+      const index = Number(event.key) - 1;
+      if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });
+      return;
     }
     // Space only acts in terminal states (game over / stage clear), i.e. when casting is disabled.
     if (event.key === ' ' && !canCast()) onAction();
