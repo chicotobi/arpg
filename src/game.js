@@ -1,11 +1,12 @@
 import { castFireball, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
-import { BOSS_STAGE, VIEW_HEIGHT } from './constants.js';
-import { advanceLevel, createGameState, MAX_STAGE, resetRun, startStage } from './progression.js';
+import { BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT } from './constants.js';
+import { advanceLevel, createGameState, MAX_PLAYER_LEVEL, MAX_STAGE, resetRun, startStage } from './progression.js';
 import { createInput } from './input.js';
-import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
+import { MAX_UPGRADE_RANK, UPGRADES, applyUpgrade, choiceAt, createUpgrades } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
 
+const BOSS_TEST_HEART_UPGRADES = 7;
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const state = createGameState();
@@ -33,7 +34,17 @@ function jumpToBossStage() {
   state.defeated = false;
   state.levelComplete = false;
   state.pendingUpgrades = 0;
+  const upgrades = createUpgrades();
+  for (const { key } of UPGRADES) upgrades[key] = MAX_UPGRADE_RANK;
+  state.player.level = MAX_PLAYER_LEVEL;
+  state.player.xp = 0;
+  state.player.upgrades = upgrades;
+  state.player.maxHealth = HEALTH_MAX + BOSS_TEST_HEART_UPGRADES;
   state.player.health = state.player.maxHealth;
+  state.savedLevel = state.player.level;
+  state.savedXp = state.player.xp;
+  state.savedUpgrades = { ...upgrades };
+  state.savedMaxHealth = state.player.maxHealth;
   startStage(state);
   input.clear();
   again.style.display = 'none';
