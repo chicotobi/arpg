@@ -7,7 +7,7 @@ const HIT_COOLDOWN = 0.12;
 const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
-const BOSS_HEALTH = 100;
+const BOSS_HEALTH = 800;
 
 export function createEnemy(level) {  
   const maxHp = 1 + 2 * (level - 1);
