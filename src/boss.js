@@ -8,8 +8,10 @@ const BOSS_FIREBALL_SPEED = 52;
 const BOSS_MINION_INTERVAL = 8;
 
 function spawnMinions(boss) {
+  const healthRatio = boss.hp / boss.maxHp;
+  const level = healthRatio > 0.5 ? 2 : healthRatio > 0.25 ? 4 : 6;
   return Array.from({ length: 3 }, (_, index) => {
-    const minion = createEnemy(2);
+    const minion = createEnemy(level);
     const angle = (Math.PI * 2 * index / 3) + boss.movementTime;
     minion.x = boss.x + Math.cos(angle) * 38;
     minion.y = boss.y + Math.sin(angle) * 38;
