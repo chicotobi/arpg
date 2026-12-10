@@ -55,23 +55,37 @@ function drawMinimap(ctx, state, world, ground) {
   ctx.fillRect(mapX(state.player.x) - 0.5, mapY(state.player.y) - 0.5, 1, 1);
 }
 
+// 7x6 pixel-art heart; each row is a bitmask of filled columns.
+const HEART_PIXELS = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
+
+function drawHeart(ctx, x, y, color) {
+  ctx.fillStyle = color;
+  HEART_PIXELS.forEach((row, py) => {
+    for (let px = 0; px < row.length; px++) {
+      if (row[px] === '1') ctx.fillRect(x + px, y + py, 1, 1);
+    }
+  });
+}
+
 function drawStatus(ctx, state) {
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
   ctx.textAlign = 'left'; ctx.fillText('STAGE ' + state.stage, 10, 9);
-  ctx.textAlign = 'right'; ctx.fillText('ENEMIES ' + state.monsters.length, VIEW_WIDTH - 10, 9);
-  ctx.textAlign = 'left'; ctx.fillText('HP', 10, 22);
+  const heartsX = 10 + ctx.measureText('STAGE ' + state.stage).width + 8;
   const maxHealth = state.player.maxHealth ?? HEALTH_MAX;
   for (let i = 0; i < maxHealth; i++) {
-    ctx.fillStyle = i < state.player.health ? '#e95143' : '#593f3a';
-    ctx.fillRect(27 + i * 8, 23, 6, 6);
+    drawHeart(ctx, heartsX + i * 8, 11, i < state.player.health ? '#e95143' : '#593f3a');
   }
-
   const xpNeeded = xpNeededForLevel(state.player.level);
-  ctx.fillStyle = '#593f3a'; ctx.fillRect(10, 33, VIEW_WIDTH - 20, 5);
-  ctx.fillStyle = '#ffe45c'; ctx.fillRect(10, 33, (VIEW_WIDTH - 20) * state.player.xp / xpNeeded, 5);
-  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText(`XP ${state.player.xp}/${xpNeeded}  LV ${state.player.level}  ATK ${fireballDamage(state.player.upgrades.damage)}`, VIEW_WIDTH - 10, 42);
+  const levelTxt = `LV ${state.player.level}`;
+  ctx.textAlign = 'right'; ctx.fillText(levelTxt, VIEW_WIDTH - 10, 9);
+  const levelLeft = VIEW_WIDTH - 10 - ctx.measureText(levelTxt).width - 6;
+  const xpBarWidth = 60;
+  const xpBarX = levelLeft - xpBarWidth;
+  const xpRatio = Math.min(1, state.player.xp / xpNeeded);
+  ctx.fillStyle = '#593f3a';
+  ctx.fillRect(xpBarX, 11, xpBarWidth, 5);
+  ctx.fillStyle = '#ffe45c';
+  ctx.fillRect(xpBarX, 11, xpBarWidth * xpRatio, 5);
 }
 
 function drawOverlay(ctx, state) {

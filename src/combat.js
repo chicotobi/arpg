@@ -1,5 +1,5 @@
 import { FIREBALL_SPEED, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { canHitEnemy, damageEnemy, enemyXpReward, updateEnemy } from './enemy.js';
+import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { gainXp } from './progression.js';
 import { fireballCooldown, fireballCount, fireballDamage, fireballLifetime } from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
@@ -70,7 +70,7 @@ function updateFireballs(state, dt) {
     ball.life = 0;
     if (damageEnemy(target, ball.damage)) {
       state.score++;
-      gainXp(state, enemyXpReward(target));
+      gainXp(state, target.xp);
     }
   }
 }
@@ -88,7 +88,7 @@ function collectHeartContainer(state) {
   if (Math.hypot(dx, dy) > HEART_PICKUP_RANGE) return;
 
   state.player.maxHealth = (state.player.maxHealth ?? HEALTH_MAX) + 1;
-  state.player.health = Math.min(state.player.maxHealth, state.player.health + 1);
+  state.player.health = state.player.maxHealth;
   state.savedMaxHealth = state.player.maxHealth;
   state.heartContainer = null;
   state.levelComplete = true;

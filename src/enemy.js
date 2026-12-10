@@ -8,23 +8,12 @@ const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
 
-export function getLevelConfig(level) {
-  return {
-    enemyCount: 10 * level,
-  };
-}
-
-export function getMonsterConfig(level) {
-  return {
-    maxHp: 1 + 2 * (level - 1),
-    speed: 20 + 10 * (level - 1),
-    aggroRange: 80 + 10 * (level - 1),
-  };
-}
-
-export function createEnemy(level, x, y) {
-  const { maxHp, speed, aggroRange } = getMonsterConfig(level);
-  return { x, y, level, hp: maxHp, maxHp, speed, aggroRange, hitTimer: 0, aggro: false };
+export function createEnemy(level) {  
+  const maxHp = 1 + 2 * (level - 1);
+  const speed = 20 + 10 * (level - 1);
+  const aggroRange = 80 + 10 * (level - 1);
+  const xp = level;
+  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hit: false, hitTimer: 0, aggro: false};
 }
 
 function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
@@ -49,7 +38,7 @@ function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
 }
 
 export function spawnStageEnemies(stage) {
-  const { enemyCount } = getLevelConfig(stage);
+  const enemyCount = 10 * stage;
   const columns = Math.ceil(Math.sqrt(enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(enemyCount / columns);
   const cellWidth = WORLD_WIDTH / columns;
@@ -59,19 +48,23 @@ export function spawnStageEnemies(stage) {
   for (let i = 0; i < enemyCount; i++) {
     // Each stage introduces monsters up to that stage's level; earlier levels remain possible.
     const level = 1 + Math.floor(Math.random() * stage);
+    const enemy = createEnemy(level, 0, 0);
+    
     const column = i % columns;
     const row = Math.floor(i / columns);
     // Keep each monster outside its aggro radius (plus a little buffer) from
     // the player's stage-start position, so the arena opens without aggro.
     const fallbackX = Math.max(100, (column + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.35);
     const fallbackY = (row + 0.5) * cellHeight + (Math.random() - 0.5) * cellHeight * 0.35;
-    const safeDistance = getMonsterConfig(level).aggroRange + SPAWN_CLEARANCE;
+    const safeDistance = enemy.aggroRange + SPAWN_CLEARANCE;
     const position = findSpawnPosition(
       safeDistance,
       Math.min(WORLD_WIDTH - 20, fallbackX),
       Math.max(20, Math.min(WORLD_HEIGHT - 20, fallbackY)),
     );
-    enemies.push(createEnemy(level, position.x, position.y));
+    enemy.x = position.x;
+    enemy.y = position.y;
+    enemies.push(enemy);
   }
   return enemies;
 }
@@ -101,8 +94,4 @@ export function damageEnemy(enemy, amount) {
   enemy.hitTimer = HIT_COOLDOWN;
   enemy.aggro = true;
   return enemy.hp <= 0;
-}
-
-export function enemyXpReward(enemy) {
-  return enemy.level;
 }

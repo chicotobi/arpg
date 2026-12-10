@@ -18,7 +18,7 @@ export function createUpgrades() {
 export function fireballLifetime(rank) { return 0.8 * (1 + 0.35 * rank); }
 export function fireballCount(rank) { return 1 + 2 * rank; }
 export function fireballCooldown(rank) { return 0.5 - 0.1 * rank; }
-export function fireballDamage(rank) { return 1 + rank; }
+export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; }
 
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;
