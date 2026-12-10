@@ -1,6 +1,4 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getLevelConfig } from './level-config.js';
-import { getMonsterConfig } from './monster-config.js';
 import { clampToArena } from './world.js';
 
 const CONTACT_RANGE = 15;
@@ -9,6 +7,20 @@ const HIT_COOLDOWN = 0.12;
 const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
+
+export function getLevelConfig(level) {
+  return {
+    enemyCount: 10 * level,
+  };
+}
+
+export function getMonsterConfig(level) {
+  return {
+    maxHp: 1 + 2 * (level - 1),
+    speed: 20 + 10 * (level - 1),
+    aggroRange: 80 + 10 * (level - 1),
+  };
+}
 
 export function createEnemy(level, x, y) {
   const { maxHp, speed, aggroRange } = getMonsterConfig(level);
