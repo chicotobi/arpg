@@ -1,5 +1,5 @@
 import { HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { xpNeededForLevel } from './progression.js';
+import { MAX_PLAYER_LEVEL, MAX_STAGE, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { groundPalette } from './world.js';
 
@@ -69,19 +69,19 @@ function drawHeart(ctx, x, y, color) {
 
 function drawStatus(ctx, state) {
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.fillText('STAGE ' + state.stage, 10, 9);
-  const heartsX = 10 + ctx.measureText('STAGE ' + state.stage).width + 8;
+  ctx.textAlign = 'left'; ctx.fillText(`STAGE ${state.stage}/${MAX_STAGE}`, 10, 9);
+  const heartsX = 10 + ctx.measureText(`STAGE ${state.stage}/${MAX_STAGE}`).width + 8;
   const maxHealth = state.player.maxHealth ?? HEALTH_MAX;
   for (let i = 0; i < maxHealth; i++) {
     drawHeart(ctx, heartsX + i * 8, 11, i < state.player.health ? '#e95143' : '#593f3a');
   }
   const xpNeeded = xpNeededForLevel(state.player.level);
-  const levelTxt = `LV ${state.player.level}`;
+  const levelTxt = `LV ${state.player.level}/${MAX_PLAYER_LEVEL}`;
   ctx.textAlign = 'right'; ctx.fillText(levelTxt, VIEW_WIDTH - 10, 9);
   const levelLeft = VIEW_WIDTH - 10 - ctx.measureText(levelTxt).width - 6;
   const xpBarWidth = 60;
   const xpBarX = levelLeft - xpBarWidth;
-  const xpRatio = Math.min(1, state.player.xp / xpNeeded);
+  const xpRatio = state.player.level >= MAX_PLAYER_LEVEL ? 1 : xpNeeded === Infinity ? 1 : Math.min(1, state.player.xp / xpNeeded);
   ctx.fillStyle = '#593f3a';
   ctx.fillRect(xpBarX, 11, xpBarWidth, 5);
   ctx.fillStyle = '#ffe45c';

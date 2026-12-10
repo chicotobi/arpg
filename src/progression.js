@@ -4,10 +4,12 @@ import { centerCamera } from './world.js';
 import { anyUpgradeLeft, createUpgrades } from './upgrades.js';
 
 export const LEVEL_START_GRACE = 1;
+export const MAX_STAGE = 7;
+export const MAX_PLAYER_LEVEL = 12;
 const PLAYER_START_X = 48;
 
 export function xpNeededForLevel(level) {
-  return 10 * level;
+  return level >= MAX_PLAYER_LEVEL ? Infinity : 10 * (level + 1);
 }
 
 export function createGameState() {
@@ -26,7 +28,7 @@ export function createGameState() {
     cameraX: 0,
     cameraY: 0,
     // Progression persists through a run restart after defeat.
-    savedLevel: 1,
+    savedLevel: 0,
     savedXp: 0,
     savedMaxHealth: HEALTH_MAX,
     savedUpgrades: createUpgrades(),
@@ -58,6 +60,7 @@ export function resetRun(state) {
 
 export function advanceLevel(state) {
   if (!state.levelComplete || state.defeated) return false;
+  if (state.stage >= MAX_STAGE) return false;
   state.stage++;
   state.levelComplete = false;
   startStage(state);
@@ -66,8 +69,13 @@ export function advanceLevel(state) {
 
 export function gainXp(state, amount) {
   state.player.xp += amount;
+  if (state.player.level >= MAX_PLAYER_LEVEL) {
+    state.player.xp = 0;
+    state.savedXp = 0;
+    return;
+  }
   let xpNeeded = xpNeededForLevel(state.player.level);
-  while (state.player.xp >= xpNeeded) {
+  while (state.player.level < MAX_PLAYER_LEVEL && state.player.xp >= xpNeeded) {
     state.player.xp -= xpNeeded;
     state.player.level++;
     if (anyUpgradeLeft(state.player.upgrades)) state.pendingUpgrades++;
