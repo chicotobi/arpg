@@ -1,5 +1,6 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { getLevelConfig, getMonsterConfig } from './config.js';
+import { getLevelConfig } from './level-config.js';
+import { getMonsterConfig } from './monster-config.js';
 import { clampToArena } from './world.js';
 
 const CONTACT_RANGE = 15;
