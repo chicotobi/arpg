@@ -1,5 +1,5 @@
-import { HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { MAX_PLAYER_LEVEL, MAX_STAGE, xpNeededForLevel } from './progression.js';
+import { BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { groundPalette } from './world.js';
 
@@ -69,8 +69,9 @@ function drawHeart(ctx, x, y, color) {
 
 function drawStatus(ctx, state) {
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.fillText(`STAGE ${state.stage}/${MAX_STAGE}`, 10, 9);
-  const heartsX = 10 + ctx.measureText(`STAGE ${state.stage}/${MAX_STAGE}`).width + 8;
+  const stageLabel = state.stage === BOSS_STAGE ? 'STG 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
+  ctx.textAlign = 'left'; ctx.fillText(stageLabel, 10, 9);
+  const heartsX = 10 + ctx.measureText(stageLabel).width + 8;
   const maxHealth = state.player.maxHealth ?? HEALTH_MAX;
   for (let i = 0; i < maxHealth; i++) {
     drawHeart(ctx, heartsX + i * 8, 11, i < state.player.health ? '#e95143' : '#593f3a');
@@ -86,6 +87,18 @@ function drawStatus(ctx, state) {
   ctx.fillRect(xpBarX, 11, xpBarWidth, 5);
   ctx.fillStyle = '#ffe45c';
   ctx.fillRect(xpBarX, 11, xpBarWidth * xpRatio, 5);
+
+  const boss = state.stage === BOSS_STAGE && state.monsters.find(monster => monster.isBoss);
+  if (boss) {
+    const bar = { x: 40, y: 23, width: 240, height: 8 };
+    ctx.fillStyle = '#183b2c';
+    ctx.fillRect(bar.x, bar.y, bar.width, bar.height);
+    ctx.strokeStyle = '#fff4d6';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bar.x + 0.5, bar.y + 0.5, bar.width - 1, bar.height - 1);
+    ctx.fillStyle = '#e95143';
+    ctx.fillRect(bar.x + 2, bar.y + 2, (bar.width - 4) * Math.max(0, boss.hp / boss.maxHp), bar.height - 4);
+  }
 }
 
 function drawOverlay(ctx, state) {

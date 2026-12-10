@@ -1,10 +1,10 @@
-import { HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
 import { anyUpgradeLeft, createUpgrades } from './upgrades.js';
 
 export const LEVEL_START_GRACE = 1;
-export const MAX_STAGE = 7;
+export const MAX_STAGE = BOSS_STAGE;
 export const MAX_PLAYER_LEVEL = 12;
 const PLAYER_START_X = 48;
 
@@ -17,6 +17,7 @@ export function createGameState() {
     player: null,
     monsters: [],
     fireballs: [],
+    enemyFireballs: [],
     fireballCooldown: 0,
     heartContainer: null,
     stage: 1,
@@ -39,6 +40,7 @@ export function createGameState() {
 
 export function startStage(state) {
   state.fireballs = [];
+  state.enemyFireballs = [];
   state.fireballCooldown = 0;
   state.heartContainer = null;
   state.player.x = PLAYER_START_X;

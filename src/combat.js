@@ -1,4 +1,5 @@
-import { FIREBALL_SPEED, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, FIREBALL_SPEED, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { gainXp } from './progression.js';
 import { fireballCooldown, fireballCount, fireballDamage, fireballLifetime } from './upgrades.js';
@@ -75,8 +76,23 @@ function updateFireballs(state, dt) {
   }
 }
 
+function updateEnemyFireballs(state, dt) {
+  for (const ball of state.enemyFireballs) {
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    ball.life -= dt;
+    if (Math.hypot(ball.x - state.player.x, ball.y - state.player.y) < 11) {
+      ball.life = 0;
+      hurtPlayer(state);
+    }
+  }
+  state.enemyFireballs = state.enemyFireballs.filter(ball =>
+    ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
+  );
+}
+
 function collectHeartContainer(state) {
-  if (state.monsters.length || state.defeated) return;
+  if (state.monsters.length || state.defeated || state.stage === BOSS_STAGE) return;
 
   if (!state.heartContainer) {
     state.fireballs = [];
@@ -104,11 +120,20 @@ export function updateCombat(state, dt, heldDirections) {
   state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
+    updateBosses(state, dt, state.stageStartTimer <= 0);
     updateFireballs(state, dt);
     state.monsters = state.monsters.filter(monster => monster.hp > 0);
     state.fireballs = state.fireballs.filter(ball =>
       ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
     );
+    if (state.stage === BOSS_STAGE && !state.monsters.some(monster => monster.isBoss)) {
+      state.monsters = [];
+      state.fireballs = [];
+      state.enemyFireballs = [];
+      state.levelComplete = true;
+      return;
+    }
+    updateEnemyFireballs(state, dt);
   }
 
   collectHeartContainer(state);

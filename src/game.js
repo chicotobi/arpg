@@ -1,6 +1,7 @@
 import { castFireball, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
-import { advanceLevel, createGameState, resetRun } from './progression.js';
+import { BOSS_STAGE } from './constants.js';
+import { advanceLevel, createGameState, MAX_STAGE, resetRun, startStage } from './progression.js';
 import { createInput } from './input.js';
 import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
@@ -19,6 +20,10 @@ function reset() {
 }
 
 function advance() {
+  if (state.levelComplete && state.stage >= MAX_STAGE) {
+    reset();
+    return;
+  }
   if (advanceLevel(state) && !state.levelComplete && !state.defeated) again.style.display = 'none';
 }
 
@@ -32,6 +37,16 @@ const input = createInput({
     if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);
   },
   onCast: (x, y) => castFireball(state, x, y),
+  onCheat: () => {
+    state.stage = BOSS_STAGE;
+    state.defeated = false;
+    state.levelComplete = false;
+    state.pendingUpgrades = 0;
+    state.player.health = state.player.maxHealth;
+    startStage(state);
+    input.clear();
+    again.style.display = 'none';
+  },
   onAction: () => {
     if (state.levelComplete) advance();
     else if (state.defeated) reset();
@@ -44,7 +59,7 @@ again.addEventListener('click', () => {
 });
 
 function syncActionButton() {
-  if (state.defeated) {
+  if (state.defeated || (state.levelComplete && state.stage >= MAX_STAGE)) {
     again.textContent = 'PLAY AGAIN';
     again.style.display = 'block';
   } else if (state.levelComplete) {

@@ -122,4 +122,7 @@ export function drawWorld(ctx, state, world) {
   for (const ball of state.fireballs) {
     drawFireball(ctx, { ...ball, x: ball.x - state.cameraX, y: ball.y - state.cameraY });
   }
+  for (const ball of state.enemyFireballs) {
+    drawFireball(ctx, { ...ball, x: ball.x - state.cameraX, y: ball.y - state.cameraY });
+  }
 }

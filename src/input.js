@@ -7,7 +7,7 @@ const keyDirections = {
   ArrowDown: 'down', s: 'down', S: 'down',
 };
 
-export function createInput({ canvas, getCamera, canCast, onCast, onAction, isChoosing, onChoose }) {
+export function createInput({ canvas, getCamera, canCast, onCast, onAction, onCheat, isChoosing, onChoose }) {
   const heldDirections = new Set();
   const keysByPointer = new Map();
 
@@ -34,6 +34,11 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, isCh
     if (isChoosing()) {
       const index = Number(event.key) - 1;
       if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });
+      return;
+    }
+    if ((event.key === 'b' || event.key === 'B') && !event.repeat) {
+      event.preventDefault();
+      onCheat();
       return;
     }
     // Space only acts in terminal states (game over / stage clear), i.e. when casting is disabled.
