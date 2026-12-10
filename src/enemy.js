@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { clampToArena } from './world.js';
 
 const CONTACT_RANGE = 15;
@@ -7,6 +7,7 @@ const HIT_COOLDOWN = 0.12;
 const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
+const BOSS_HEALTH = 100;
 
 export function createEnemy(level) {  
   const maxHp = 1 + 2 * (level - 1);
@@ -14,6 +15,21 @@ export function createEnemy(level) {
   const aggroRange = 80 + 10 * (level - 1);
   const xp = level;
   return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hit: false, hitTimer: 0, aggro: false};
+}
+
+function createBoss() {
+  const boss = createEnemy(8);
+  boss.hp = BOSS_HEALTH;
+  boss.maxHp = BOSS_HEALTH;
+  boss.x = WORLD_WIDTH / 2;
+  boss.y = WORLD_HEIGHT / 2;
+  boss.xp = 0;
+  boss.aggro = true;
+  boss.isBoss = true;
+  boss.movementTime = 0;
+  boss.fireballTimer = 1.5;
+  boss.minionTimer = 6;
+  return boss;
 }
 
 function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
@@ -38,6 +54,8 @@ function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
 }
 
 export function spawnStageEnemies(stage) {
+  if (stage === BOSS_STAGE) return [createBoss()];
+
   const enemyCount = 10 * stage;
   const columns = Math.ceil(Math.sqrt(enemyCount * WORLD_WIDTH / WORLD_HEIGHT));
   const rows = Math.ceil(enemyCount / columns);
@@ -71,6 +89,7 @@ export function spawnStageEnemies(stage) {
 
 // Returns true when the enemy is touching the player this frame.
 export function updateEnemy(enemy, player, dt, canAct) {
+  if (enemy.isBoss) return false;
   const dx = player.x - enemy.x;
   const dy = player.y - enemy.y;
   const distance = Math.hypot(dx, dy) || 1;
@@ -85,7 +104,8 @@ export function updateEnemy(enemy, player, dt, canAct) {
 }
 
 export function canHitEnemy(enemy, x, y) {
-  return enemy.hitTimer <= 0 && Math.hypot(x - enemy.x, y - enemy.y) < HIT_RADIUS;
+  const hitRadius = enemy.isBoss ? 26 : HIT_RADIUS;
+  return enemy.hitTimer <= 0 && Math.hypot(x - enemy.x, y - enemy.y) < hitRadius;
 }
 
 // Returns true when the hit kills the enemy.
