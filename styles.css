@@ -10,27 +10,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-button {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 2px solid #fff4d6;
-  border-radius: 0;
-  color: #fff4d6;
-  background-color: #275a3b;
-  box-shadow: inset 2px 2px #ffffff38, inset -2px -2px #102b20, 0 3px 0 #102b20;
-  font-family: monospace;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-button:focus-visible {
-  outline: 2px solid #ffe45c;
-  outline-offset: 3px;
-}
-button:active, .control.held {
-  filter: brightness(1.25);
-  box-shadow: inset 2px 2px #102b20, inset -2px -2px #ffffff38, 0 1px 0 #102b20;
-}
 #game {
   display: block;
   position: fixed;
@@ -44,75 +23,7 @@ button:active, .control.held {
   image-rendering: pixelated;
   touch-action: none;
 }
-.controls {
-  position: fixed;
-  inset: auto 0 0;
-  height: 40vh;
-  height: 40dvh;
-  pointer-events: none;
-}
-.pad {
-  position: absolute;
-  left: max(18px, env(safe-area-inset-left));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  width: 142px;
-  height: 142px;
-  pointer-events: auto;
-}
-.control {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  border-color: #fff4d6a8;
-  background-color: #173c2dcc;
-  font: 700 22px/1 monospace;
-  touch-action: none;
-  user-select: none;
-}
-.direction { width: 48px; height: 48px; }
-.up { left: 47px; top: 0; }
-.left { left: 0; top: 47px; }
-.right { right: 0; top: 47px; }
-.down { left: 47px; bottom: 0; }
-.game-ui {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: min(100vw, 177.7778dvh);
-  height: min(100dvh, 56.25vw);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.game-button {
-  position: absolute;
-  pointer-events: auto;
-  display: none;
-  padding: 6px 12px;
-  font-size: 10px;
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-#ready, #library-link, #library-back {
-  left: 50%;
-  transform: translateX(-50%);
-}
-#ready { top: 60%; }
-#library-link { top: 78%; }
-#library-back { top: 78%; }
-#pause { top: 20%; right: 5px; }
-#again {
-  position: fixed;
-  left: 50%;
-  top: 57%;
-  transform: translate(-50%, -50%);
-  display: none;
-  padding: 12px 22px;
-  background-color: #a94232;
-  font-size: 16px;
-  touch-action: manipulation;
-  -webkit-touch-callout: none;
-}
-@media (max-height: 420px) {
-  .controls { height: 55vh; height: 55dvh; }
-  .pad { transform: scale(.78); transform-origin: bottom left; }
+#game:focus-visible {
+  outline: 2px solid #ffe45c;
+  outline-offset: 2px;
 }

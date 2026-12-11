@@ -3,6 +3,7 @@ import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
+import { drawCanvasButton, drawDirectionControls, getCanvasButtons } from './ui.js';
 
 const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTER IV', 'MONSTER V', 'MONSTER VI', 'MONSTER VII', 'BOSS'];
 
@@ -194,13 +195,19 @@ function drawUpgradeChoice(ctx, state) {
   ctx.textAlign = 'left';
 }
 
-export function drawHud(ctx, state, world) {
+export function drawHud(ctx, state, world, heldDirections) {
+  const buttons = getCanvasButtons(state);
   if (state.libraryOpen) {
     drawOverlay(ctx, state);
+    buttons.forEach(button => drawCanvasButton(ctx, button));
     return;
   }
   drawStatus(ctx, state);
   drawMinimap(ctx, state, world, groundPalette(state.stage));
   drawOverlay(ctx, state);
   if (state.pendingUpgrades > 0 && !state.defeated) drawUpgradeChoice(ctx, state);
+  buttons.forEach(button => drawCanvasButton(ctx, button));
+  if (!state.ready && !state.paused && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0) {
+    drawDirectionControls(ctx, heldDirections);
+  }
 }
