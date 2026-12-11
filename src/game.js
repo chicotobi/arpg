@@ -13,8 +13,8 @@ const ctx = canvas.getContext('2d');
 const state = createGameState();
 const world = createWorld();
 
-function reset(stage = state.stage) {
-  resetRun(state, stage);
+function reset(stage = state.stage, options) {
+  resetRun(state, stage, options);
   input.clear();
 }
 
@@ -96,7 +96,7 @@ function activateButton(action) {
     togglePause();
   } else if (action === 'action') {
     if (state.levelComplete) advance();
-    else if (state.defeated) reset();
+    else if (state.defeated) reset(state.stage, { preserveCounters: true });
   }
 }
 
