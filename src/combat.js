@@ -51,7 +51,10 @@ function hurtPlayer(state) {
   if (state.player.hurtTimer > 0) return;
   state.player.health -= 1;
   state.player.hurtTimer = HURT_COOLDOWN;
-  if (state.player.health <= 0) state.defeated = true;
+  if (state.player.health <= 0) {
+    state.defeated = true;
+    state.deaths++;
+  }
 }
 
 function updateEnemies(state, dt) {

@@ -26,6 +26,7 @@ export function createGameState() {
     levelComplete: false,
     lastTime: 0,
     score: 0,
+    deaths: 0,
     cameraX: 0,
     cameraY: 0,
     // Progression persists through a run restart after defeat.
@@ -57,6 +58,7 @@ export function resetRun(state) {
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;
+  state.deaths = 0;
   startStage(state);
 }
 
