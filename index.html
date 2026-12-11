@@ -8,22 +8,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <canvas id="game" width="320" height="180" aria-label="Little Wizard side-scrolling adventure. Explore from left to right, move with the arrows or WASD, and tap or click to cast fireballs. Press B to jump to the boss stage with all upgrades and seven heart upgrades for testing. Enemies pursue only when you get close."></canvas>
-  <div class="controls" aria-label="Touch movement controls">
-    <div class="pad" aria-label="Move wizard">
-      <button class="control direction up" data-direction="up" aria-label="Move up">▲</button>
-      <button class="control direction left" data-direction="left" aria-label="Move left">◀</button>
-      <button class="control direction right" data-direction="right" aria-label="Move right">▶</button>
-      <button class="control direction down" data-direction="down" aria-label="Move down">▼</button>
-    </div>
-  </div>
-  <div class="game-ui">
-    <button id="ready" class="game-button">READY</button>
-    <button id="library-link" class="game-button">MONSTER LIBRARY</button>
-    <button id="library-back" class="game-button">BACK</button>
-    <button id="pause" class="game-button" aria-label="Pause game">PAUSE</button>
-  </div>
-  <button id="again" aria-label="Restart game">PLAY AGAIN</button>
+  <canvas id="game" width="320" height="180" tabindex="0" role="application" aria-label="Little Wizard. Move with arrows or WASD and click or tap to cast fireballs. Press Enter to continue, L for the monster library in menus, or Escape to pause."></canvas>
   <script type="module" src="src/game.js"></script>
 </body>
 </html>

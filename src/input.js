@@ -1,4 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
+import { getCanvasButtons, getDirectionControlAt } from './ui.js';
 
 const keyDirections = {
   ArrowUp: 'up', w: 'up', W: 'up',
@@ -7,7 +8,7 @@ const keyDirections = {
   ArrowDown: 'down', s: 'down', S: 'down',
 };
 
-export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPause, onCheat, isChoosing, onChoose }) {
+export function createInput({ canvas, getCamera, getState, canCast, canMove, onCast, onAction, onPause, onCheat, isChoosing, onChoose, onButton }) {
   const heldDirections = new Set();
   const keysByPointer = new Map();
 
@@ -18,6 +19,22 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPa
     const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
     if (isChoosing()) {
       onChoose({ screenX, screenY });
+      return;
+    }
+
+    const button = getCanvasButtons(getState()).find(({ x, y, width, height }) =>
+      screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height,
+    );
+    if (button) {
+      onButton(button.action);
+      return;
+    }
+
+    const direction = getDirectionControlAt(screenX, screenY);
+    if (direction && canMove()) {
+      canvas.setPointerCapture(event.pointerId);
+      heldDirections.add(direction);
+      keysByPointer.set(event.pointerId, direction);
       return;
     }
     if (!canCast()) return;
@@ -41,13 +58,21 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPa
       onPause();
       return;
     }
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat && !canCast()) {
+      event.preventDefault();
+      onAction();
+      return;
+    }
+    if ((event.key === 'l' || event.key === 'L') && !event.repeat) {
+      event.preventDefault();
+      onButton('library');
+      return;
+    }
     if ((event.key === 'b' || event.key === 'B') && !event.repeat) {
       event.preventDefault();
       onCheat();
       return;
     }
-    // Space only acts in terminal states (game over / stage clear), i.e. when casting is disabled.
-    if (event.key === ' ' && !canCast()) onAction();
   }
 
   function onKeyUp(event) {
@@ -55,21 +80,10 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPa
     if (direction) heldDirections.delete(direction);
   }
 
-  function onControlDown(event) {
-    event.preventDefault();
-    const button = event.currentTarget;
-    button.setPointerCapture(event.pointerId);
-    const direction = button.dataset.direction;
-    heldDirections.add(direction);
-    keysByPointer.set(event.pointerId, { direction, button });
-    button.classList.add('held');
-  }
-
   function releaseControl(event) {
-    const control = keysByPointer.get(event.pointerId);
-    if (!control) return;
-    heldDirections.delete(control.direction);
-    control.button.classList.remove('held');
+    const direction = keysByPointer.get(event.pointerId);
+    if (!direction) return;
+    heldDirections.delete(direction);
     keysByPointer.delete(event.pointerId);
   }
 
@@ -77,13 +91,11 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPa
   function clear() {
     heldDirections.clear();
     keysByPointer.clear();
-    document.querySelectorAll('.control.held').forEach(button => button.classList.remove('held'));
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  document.querySelectorAll('[data-direction]').forEach(button => button.addEventListener('pointerdown', onControlDown));
   window.addEventListener('pointerup', releaseControl);
   window.addEventListener('pointercancel', releaseControl);
   window.addEventListener('contextmenu', preventDefault);
