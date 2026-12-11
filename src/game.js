@@ -76,6 +76,7 @@ const input = createInput({
   onCheat: jumpToBossStage,
   onPause: togglePause,
   onAction: () => {
+    if (state.libraryOpen) return;
     if (state.levelComplete) advance();
     else if (state.defeated) reset();
   },
@@ -90,7 +91,8 @@ readyButton.addEventListener('click', () => {
 });
 
 libraryButton.addEventListener('click', () => {
-  if (state.ready || state.paused) state.libraryOpen = true;
+  const finalVictory = state.levelComplete && state.stage >= MAX_STAGE && !state.defeated;
+  if ((state.ready || state.paused) || finalVictory) state.libraryOpen = true;
 });
 
 libraryBackButton.addEventListener('click', () => {
@@ -105,7 +107,9 @@ again.addEventListener('click', () => {
 });
 
 function syncActionButton() {
-  if (state.defeated) {
+  if (state.libraryOpen) {
+    again.style.display = 'none';
+  } else if (state.defeated) {
     again.textContent = 'PLAY AGAIN';
     again.style.display = 'block';
   } else if (state.levelComplete && state.stage >= MAX_STAGE) {
@@ -120,10 +124,12 @@ function syncActionButton() {
 function syncMenuButtons() {
   const menuOpen = state.ready || state.paused;
   const canOpenMenu = menuOpen && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0;
+  const finalVictory = state.levelComplete && state.stage >= MAX_STAGE && !state.defeated;
+  const canOpenLibrary = canOpenMenu || finalVictory;
   readyButton.textContent = state.ready ? 'READY' : 'RESUME';
   readyButton.style.display = canOpenMenu && !state.libraryOpen ? 'block' : 'none';
-  libraryButton.style.display = canOpenMenu && !state.libraryOpen ? 'block' : 'none';
-  libraryBackButton.style.display = canOpenMenu && state.libraryOpen ? 'block' : 'none';
+  libraryButton.style.display = canOpenLibrary && !state.libraryOpen ? 'block' : 'none';
+  libraryBackButton.style.display = canOpenLibrary && state.libraryOpen ? 'block' : 'none';
   pauseButton.style.display = !menuOpen && !state.libraryOpen && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0
     ? 'block'
     : 'none';

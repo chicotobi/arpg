@@ -132,6 +132,9 @@ export function updateCombat(state, dt, heldDirections) {
       state.monsters = [];
       state.fireballs = [];
       state.enemyFireballs = [];
+      for (let level = 1; level <= BOSS_STAGE; level++) {
+        state.discoveredMonsters.add(level);
+      }
       state.levelComplete = true;
       return;
     }
