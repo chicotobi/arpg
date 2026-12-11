@@ -1,4 +1,4 @@
-import { BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { drawMonster } from './renderers.js';
@@ -136,6 +136,10 @@ function drawOverlay(ctx, state) {
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
     ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 2);
     ctx.fillText('DEFEAT MONSTERS TO DISCOVER THEM', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 11);
+    if (state.paused) {
+      ctx.fillStyle = '#8b9690'; ctx.font = '5px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+      ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH - 6, VIEW_HEIGHT - 8);
+    }
     ctx.textAlign = 'left';
   }
 
