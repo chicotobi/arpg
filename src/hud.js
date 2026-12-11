@@ -106,6 +106,8 @@ function drawOverlay(ctx, state) {
     ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
     ctx.fillText('READY', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 7);
+    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
+    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 8);
     ctx.textAlign = 'left';
   }
 
@@ -119,9 +121,14 @@ function drawOverlay(ctx, state) {
   if (state.defeated || state.levelComplete) {
     ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(state.defeated ? 'GAME OVER' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
+    const finalVictory = state.levelComplete && state.stage === BOSS_STAGE;
+    ctx.fillText(state.defeated ? 'GAME OVER' : finalVictory ? 'CONGRATULATIONS!' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    ctx.fillText(`STAGE ${state.stage}  •  SLIMES ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    if (state.defeated || finalVictory) {
+      ctx.fillText(`DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    } else {
+      ctx.fillText(`STAGE ${state.stage}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    }
     ctx.textAlign = 'left';
   }
 }
