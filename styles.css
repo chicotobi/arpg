@@ -9,6 +9,7 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 #game {
   display: block;
@@ -22,6 +23,9 @@ body {
   transform: translate(-50%, -50%);
   image-rendering: pixelated;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 #game:focus-visible {
   outline: 2px solid #ffe45c;
