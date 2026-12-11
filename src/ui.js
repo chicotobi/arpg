@@ -28,15 +28,7 @@ export function getCanvasButtons(state) {
       centeredButton('MONSTER LIBRARY', 'library', 132),
     ];
   }
-  return [{
-    label: 'PAUSE',
-    action: 'pause',
-    x: VIEW_WIDTH - 54,
-    y: 7,
-    width: 48,
-    height: BUTTON_HEIGHT,
-    kind: 'default',
-  }];
+  return [centeredButton('PAUSE', 'pause', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
 }
 
 export function getDirectionControlAt(x, y) {
