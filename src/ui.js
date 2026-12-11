@@ -1,11 +1,13 @@
 import { BOSS_STAGE, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 
 const BUTTON_HEIGHT = 22;
+const DIRECTION_CONTROL_WIDTH = 22;
+const DIRECTION_CONTROL_HEIGHT = 20;
 const DIRECTION_CONTROLS = [
-  { direction: 'up', x: 25, y: 125, label: '^' },
-  { direction: 'left', x: 6, y: 144, label: '<' },
-  { direction: 'right', x: 44, y: 144, label: '>' },
-  { direction: 'down', x: 25, y: 162, label: 'v' },
+  { direction: 'up', x: 25, y: 114, label: '^' },
+  { direction: 'left', x: 2, y: 137, label: '<' },
+  { direction: 'right', x: 48, y: 137, label: '>' },
+  { direction: 'down', x: 25, y: 158, label: 'v' },
 ];
 
 function centeredButton(label, action, y) {
@@ -32,11 +34,14 @@ export function getCanvasButtons(state) {
 }
 
 export function getDirectionControlAt(x, y) {
-  return DIRECTION_CONTROLS.find(control => x >= control.x && x < control.x + 18 && y >= control.y && y < control.y + 16)?.direction;
+  return DIRECTION_CONTROLS.find(control =>
+    x >= control.x && x < control.x + DIRECTION_CONTROL_WIDTH &&
+    y >= control.y && y < control.y + DIRECTION_CONTROL_HEIGHT,
+  )?.direction;
 }
 
 export function drawCanvasButton(ctx, button, pressed = false) {
-  const { x, y, width, height } = button;
+  const { x, y, width, height, fontSize = 8 } = button;
   const inset = pressed ? 1 : 0;
 
   ctx.fillStyle = '#102b20';
@@ -50,7 +55,7 @@ export function drawCanvasButton(ctx, button, pressed = false) {
   ctx.fillRect(x + width - 1, y + 1, 1, height - 1);
   ctx.fillRect(x + 1, y + height - 1, width - 1, 1);
   ctx.fillStyle = pressed ? '#ffe45c' : '#fff4d6';
-  ctx.font = 'bold 8px monospace';
+  ctx.font = `bold ${fontSize}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(button.label, x + width / 2 + inset, y + height / 2 + inset);
@@ -59,7 +64,7 @@ export function drawCanvasButton(ctx, button, pressed = false) {
 export function drawDirectionControls(ctx, heldDirections) {
   for (const control of DIRECTION_CONTROLS) {
     const pressed = heldDirections.has(control.direction);
-    drawCanvasButton(ctx, { ...control, width: 18, height: 16 }, pressed);
+    drawCanvasButton(ctx, { ...control, width: DIRECTION_CONTROL_WIDTH, height: DIRECTION_CONTROL_HEIGHT, fontSize: 11 }, pressed);
   }
 
   ctx.textAlign = 'left';
