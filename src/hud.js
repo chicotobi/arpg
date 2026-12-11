@@ -132,14 +132,12 @@ function drawOverlay(ctx, state) {
   if (state.ready || state.paused) {
     ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 17);
+    ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, 39);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 2);
-    ctx.fillText('DEFEAT MONSTERS TO DISCOVER THEM', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 11);
-    if (state.paused) {
-      ctx.fillStyle = '#8b9690'; ctx.font = '5px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
-      ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH - 6, VIEW_HEIGHT - 8);
-    }
+    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, 57);
+    ctx.fillText('DEFEAT MONSTERS TO DISCOVER THEM', VIEW_WIDTH / 2, 70);
+    ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH / 2, VIEW_HEIGHT - 9);
     ctx.textAlign = 'left';
   }
 
