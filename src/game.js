@@ -17,8 +17,8 @@ const libraryButton = document.querySelector('#library-link');
 const libraryBackButton = document.querySelector('#library-back');
 const pauseButton = document.querySelector('#pause');
 
-function reset() {
-  resetRun(state);
+function reset(stage = state.stage) {
+  resetRun(state, stage);
   input.clear();
   again.textContent = 'PLAY AGAIN';
   again.style.display = 'none';
@@ -26,7 +26,7 @@ function reset() {
 
 function advance() {
   if (state.levelComplete && state.stage >= MAX_STAGE) {
-    reset();
+    reset(1);
     return;
   }
   if (advanceLevel(state) && !state.levelComplete && !state.defeated) again.style.display = 'none';

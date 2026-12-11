@@ -56,10 +56,10 @@ export function startStage(state) {
   state.monsters = spawnStageEnemies(state.stage);
 }
 
-export function resetRun(state) {
+export function resetRun(state, stage = state.stage) {
   const maxHealth = state.savedMaxHealth ?? HEALTH_MAX;
   state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
-  state.stage = 1;
+  state.stage = stage;
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;

@@ -4,7 +4,7 @@ import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrad
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
 
-const MONSTER_LIBRARY_NAMES = ['SLIME I', 'SLIME II', 'SLIME III', 'SLIME IV', 'SLIME V', 'SLIME VI', 'SLIME VII', 'BOSS'];
+const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTER IV', 'MONSTER V', 'MONSTER VI', 'MONSTER VII', 'BOSS'];
 
 function drawMinimap(ctx, state, world, ground) {
   const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
