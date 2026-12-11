@@ -1,7 +1,10 @@
 import { BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
+import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
+
+const MONSTER_LIBRARY_NAMES = ['SLIME I', 'SLIME II', 'SLIME III', 'SLIME IV', 'SLIME V', 'SLIME VI', 'SLIME VII', 'BOSS'];
 
 function drawMinimap(ctx, state, world, ground) {
   const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
@@ -102,12 +105,36 @@ function drawStatus(ctx, state) {
 }
 
 function drawOverlay(ctx, state) {
-  if (state.stageStartTimer > 0 && !state.defeated && !state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.5)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  if (state.libraryOpen) {
+    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('MONSTER LIBRARY', VIEW_WIDTH / 2, 9);
+    ctx.fillStyle = '#fff4d6'; ctx.font = '6px monospace';
+    ctx.fillText('DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 25);
+
+    MONSTER_LIBRARY_NAMES.forEach((name, index) => {
+      const level = index + 1;
+      const x = 40 + (index % 4) * 80;
+      const y = index < 4 ? 61 : 122;
+      const discovered = state.discoveredMonsters.has(level);
+      drawMonster(ctx, { x, y, level, isBoss: level === BOSS_STAGE, silhouette: !discovered });
+      ctx.fillStyle = discovered ? '#fff4d6' : '#8b9690';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(discovered ? name : '???', x, y + 15);
+    });
+    ctx.textAlign = 'left';
+    return;
+  }
+
+  if (state.ready || state.paused) {
+    ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('READY', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 7);
+    ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 17);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 8);
+    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 2);
+    ctx.fillText('DEFEAT MONSTERS TO DISCOVER THEM', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 11);
     ctx.textAlign = 'left';
   }
 
@@ -168,6 +195,10 @@ function drawUpgradeChoice(ctx, state) {
 }
 
 export function drawHud(ctx, state, world) {
+  if (state.libraryOpen) {
+    drawOverlay(ctx, state);
+    return;
+  }
   drawStatus(ctx, state);
   drawMinimap(ctx, state, world, groundPalette(state.stage));
   drawOverlay(ctx, state);

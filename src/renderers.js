@@ -44,16 +44,18 @@ export function drawMonster(ctx, monster) {
     `hsl(${hue}, 55%, 40%)`,
     `hsl(${hue}, 65%, 63%)`,
   ];
+  const monsterColors = monster.silhouette ? ['#121a19', '#121a19', '#121a19'] : colors;
   ctx.save();
   ctx.translate(x, y);
   const scale = monster.isBoss ? 2 : 1;
   ctx.scale(scale, scale);
-  ctx.fillStyle = colors[0]; ctx.fillRect(-11, -2, 22, 10);
-  ctx.fillStyle = colors[1]; ctx.fillRect(-9, -8, 18, 12);
-  ctx.fillStyle = colors[2]; ctx.fillRect(-6, -6, 12, 6);
-  ctx.fillStyle = `hsl(${hue}, 50%, 12%)`; ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
-  ctx.fillStyle = colors[0]; ctx.fillRect(-7, 8, 4, 3); ctx.fillRect(3, 8, 4, 3);
-  if (monster.maxHp > 1 && !monster.isBoss) {
+  ctx.fillStyle = monsterColors[0]; ctx.fillRect(-11, -2, 22, 10);
+  ctx.fillStyle = monsterColors[1]; ctx.fillRect(-9, -8, 18, 12);
+  ctx.fillStyle = monsterColors[2]; ctx.fillRect(-6, -6, 12, 6);
+  ctx.fillStyle = monster.silhouette ? '#121a19' : `hsl(${hue}, 50%, 12%)`;
+  ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
+  ctx.fillStyle = monsterColors[0]; ctx.fillRect(-7, 8, 4, 3); ctx.fillRect(3, 8, 4, 3);
+  if (!monster.silhouette && monster.maxHp > 1 && !monster.isBoss) {
     ctx.fillStyle = '#183b2c'; ctx.fillRect(-8, -13, 16, 2);
     ctx.fillStyle = '#ffe45c';
     ctx.fillRect(-8, -13, 16 * monster.hp / monster.maxHp, 2);

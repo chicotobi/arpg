@@ -3,7 +3,6 @@ import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
 import { anyUpgradeLeft, createUpgrades } from './upgrades.js';
 
-export const LEVEL_START_GRACE = 1;
 export const MAX_STAGE = BOSS_STAGE;
 export const MAX_PLAYER_LEVEL = 12;
 const PLAYER_START_X = 48;
@@ -21,7 +20,10 @@ export function createGameState() {
     fireballCooldown: 0,
     heartContainer: null,
     stage: 1,
-    stageStartTimer: 0,
+    ready: true,
+    paused: false,
+    libraryOpen: false,
+    discoveredMonsters: new Set(),
     defeated: false,
     levelComplete: false,
     lastTime: 0,
@@ -48,17 +50,21 @@ export function startStage(state) {
   state.player.y = WORLD_HEIGHT / 2;
   state.player.hurtTimer = 0;
   centerCamera(state);
-  state.stageStartTimer = LEVEL_START_GRACE;
+  state.ready = true;
+  state.paused = false;
+  state.libraryOpen = false;
   state.monsters = spawnStageEnemies(state.stage);
 }
 
 export function resetRun(state) {
   const maxHealth = state.savedMaxHealth ?? HEALTH_MAX;
   state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
+  state.stage = 1;
   state.defeated = false;
   state.levelComplete = false;
   state.score = 0;
   state.deaths = 0;
+  state.discoveredMonsters = new Set();
   startStage(state);
 }
 

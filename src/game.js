@@ -12,6 +12,10 @@ const ctx = canvas.getContext('2d');
 const state = createGameState();
 const world = createWorld();
 const again = document.querySelector('#again');
+const readyButton = document.querySelector('#ready');
+const libraryButton = document.querySelector('#library-link');
+const libraryBackButton = document.querySelector('#library-back');
+const pauseButton = document.querySelector('#pause');
 
 function reset() {
   resetRun(state);
@@ -49,10 +53,20 @@ function jumpToBossStage() {
   again.style.display = 'none';
 }
 
+function togglePause() {
+  if (state.defeated || state.levelComplete || state.pendingUpgrades > 0) return;
+  if (state.libraryOpen) {
+    state.libraryOpen = false;
+    return;
+  }
+  if (state.ready) return;
+  state.paused = !state.paused;
+}
+
 const input = createInput({
   canvas,
   getCamera: () => ({ x: state.cameraX, y: state.cameraY }),
-  canCast: () => !state.defeated && !state.levelComplete && !state.heartContainer && state.pendingUpgrades === 0,
+  canCast: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && !state.heartContainer && state.pendingUpgrades === 0,
   isChoosing: () => state.pendingUpgrades > 0 && !state.defeated,
   onChoose: ({ index, screenX, screenY }) => {
     const choice = index ?? choiceAt(screenX, screenY);
@@ -60,11 +74,30 @@ const input = createInput({
   },
   onCast: (x, y) => castFireball(state, x, y),
   onCheat: jumpToBossStage,
+  onPause: togglePause,
   onAction: () => {
     if (state.levelComplete) advance();
     else if (state.defeated) reset();
   },
 });
+
+readyButton.addEventListener('click', () => {
+  if (!state.ready && !state.paused) return;
+  state.ready = false;
+  state.paused = false;
+  state.libraryOpen = false;
+  input.clear();
+});
+
+libraryButton.addEventListener('click', () => {
+  if (state.ready || state.paused) state.libraryOpen = true;
+});
+
+libraryBackButton.addEventListener('click', () => {
+  state.libraryOpen = false;
+});
+
+pauseButton.addEventListener('click', togglePause);
 
 again.addEventListener('click', () => {
   if (state.levelComplete) advance();
@@ -72,8 +105,11 @@ again.addEventListener('click', () => {
 });
 
 function syncActionButton() {
-  if (state.defeated || (state.levelComplete && state.stage >= MAX_STAGE)) {
+  if (state.defeated) {
     again.textContent = 'PLAY AGAIN';
+    again.style.display = 'block';
+  } else if (state.levelComplete && state.stage >= MAX_STAGE) {
+    again.textContent = 'RESTART GAME';
     again.style.display = 'block';
   } else if (state.levelComplete) {
     again.textContent = 'NEXT LEVEL';
@@ -81,11 +117,24 @@ function syncActionButton() {
   }
 }
 
+function syncMenuButtons() {
+  const menuOpen = state.ready || state.paused;
+  const canOpenMenu = menuOpen && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0;
+  readyButton.textContent = state.ready ? 'READY' : 'RESUME';
+  readyButton.style.display = canOpenMenu && !state.libraryOpen ? 'block' : 'none';
+  libraryButton.style.display = canOpenMenu && !state.libraryOpen ? 'block' : 'none';
+  libraryBackButton.style.display = canOpenMenu && state.libraryOpen ? 'block' : 'none';
+  pauseButton.style.display = !menuOpen && !state.libraryOpen && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0
+    ? 'block'
+    : 'none';
+}
+
 function frame(now) {
   const dt = state.lastTime ? Math.min((now - state.lastTime) / 1000, 0.05) : 0;
   state.lastTime = now;
   updateCombat(state, dt, input.heldDirections);
   syncActionButton();
+  syncMenuButtons();
   drawWorld(ctx, state, world);
   drawHud(ctx, state, world);
   requestAnimationFrame(frame);

@@ -7,7 +7,7 @@ const keyDirections = {
   ArrowDown: 'down', s: 'down', S: 'down',
 };
 
-export function createInput({ canvas, getCamera, canCast, onCast, onAction, onCheat, isChoosing, onChoose }) {
+export function createInput({ canvas, getCamera, canCast, onCast, onAction, onPause, onCheat, isChoosing, onChoose }) {
   const heldDirections = new Set();
   const keysByPointer = new Map();
 
@@ -34,6 +34,11 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onCh
     if (isChoosing()) {
       const index = Number(event.key) - 1;
       if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onPause();
       return;
     }
     if ((event.key === 'b' || event.key === 'B') && !event.repeat) {
@@ -83,6 +88,9 @@ export function createInput({ canvas, getCamera, canCast, onCast, onAction, onCh
   window.addEventListener('pointercancel', releaseControl);
   window.addEventListener('contextmenu', preventDefault);
   window.addEventListener('dblclick', preventDefault);
+  window.addEventListener('gesturestart', preventDefault, { passive: false });
+  window.addEventListener('gesturechange', preventDefault, { passive: false });
+  window.addEventListener('gestureend', preventDefault, { passive: false });
 
   return { heldDirections, clear };
 }

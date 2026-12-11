@@ -58,9 +58,8 @@ function hurtPlayer(state) {
 }
 
 function updateEnemies(state, dt) {
-  const canAct = state.stageStartTimer <= 0;
   for (const monster of state.monsters) {
-    if (updateEnemy(monster, state.player, dt, canAct)) hurtPlayer(state);
+    if (updateEnemy(monster, state.player, dt, true)) hurtPlayer(state);
   }
 }
 
@@ -73,6 +72,7 @@ function updateFireballs(state, dt) {
     if (!target) continue;
     ball.life = 0;
     if (damageEnemy(target, ball.damage)) {
+      state.discoveredMonsters.add(target.isBoss ? BOSS_STAGE : target.level);
       state.score++;
       gainXp(state, target.xp);
     }
@@ -115,15 +115,14 @@ function collectHeartContainer(state) {
 
 export function updateCombat(state, dt, heldDirections) {
   // A pending level-up choice freezes the whole game until an upgrade is picked.
-  if (state.defeated || state.levelComplete || state.pendingUpgrades > 0) return;
+  if (state.defeated || state.levelComplete || state.ready || state.paused || state.libraryOpen || state.pendingUpgrades > 0) return;
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.fireballCooldown = Math.max(0, state.fireballCooldown - dt);
-  state.stageStartTimer = Math.max(0, state.stageStartTimer - dt);
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
-    updateBosses(state, dt, state.stageStartTimer <= 0);
+    updateBosses(state, dt, true);
     updateFireballs(state, dt);
     state.monsters = state.monsters.filter(monster => monster.hp > 0);
     state.fireballs = state.fireballs.filter(ball =>
