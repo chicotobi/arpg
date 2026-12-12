@@ -6,6 +6,8 @@ import { groundPalette } from './world.js';
 import { drawCanvasButton, drawDirectionControls, getCanvasButtons } from './ui.js';
 
 const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTER IV', 'MONSTER V', 'MONSTER VI', 'MONSTER VII', 'BOSS'];
+const LOGO = new Image();
+LOGO.src = './logo.png';
 
 function drawMinimap(ctx, state, world, ground) {
   const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
@@ -131,11 +133,12 @@ function drawOverlay(ctx, state) {
 
   if (state.ready || state.paused) {
     ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, 39);
-    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-    ctx.fillText('MOVE: ARROWS/WASD  •  FIRE: CLICK/TAP', VIEW_WIDTH / 2, 57);
-    ctx.fillText('DEFEAT MONSTERS TO DISCOVER THEM', VIEW_WIDTH / 2, 70);
+    if (LOGO.complete && LOGO.naturalWidth > 0) {
+      ctx.drawImage(LOGO, 100, 2, 120, 90);
+    } else {
+      ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, 39);
+    }
     ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
     ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH / 2, VIEW_HEIGHT - 9);
     ctx.textAlign = 'left';
