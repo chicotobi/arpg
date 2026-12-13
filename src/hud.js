@@ -145,7 +145,7 @@ function drawOverlay(ctx, state) {
   }
 
   if (state.heartContainer && !state.defeated) {
-    ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 94, VIEW_HEIGHT - 50, 150, 14);
+    ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 75, VIEW_HEIGHT - 50, 150, 14);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
     ctx.fillText('MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 47);
     ctx.textAlign = 'left';
