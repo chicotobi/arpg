@@ -139,7 +139,11 @@ function drawOverlay(ctx, state) {
       ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
       ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, 39);
     }
-    ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
+    const stageName = state.stage === BOSS_STAGE ? 'STAGE 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
+    ctx.fillText(state.ready ? stageName : `DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, VIEW_WIDTH / 2, 157);
+    ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace';
     ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH / 2, VIEW_HEIGHT - 9);
     ctx.textAlign = 'left';
   }

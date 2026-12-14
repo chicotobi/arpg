@@ -1,13 +1,11 @@
 import { castFireball, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
-import { BOSS_STAGE, HEALTH_MAX } from './constants.js';
-import { advanceLevel, createGameState, MAX_PLAYER_LEVEL, MAX_STAGE, resetRun, startStage } from './progression.js';
+import { advanceLevel, createGameState, MAX_STAGE, resetRun } from './progression.js';
 import { createInput } from './input.js';
-import { MAX_UPGRADE_RANK, UPGRADES, applyUpgrade, choiceAt, createUpgrades } from './upgrades.js';
+import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
 import { getCanvasButtons } from './ui.js';
 
-const BOSS_TEST_HEART_UPGRADES = 7;
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const state = createGameState();
@@ -24,26 +22,6 @@ function advance() {
     return;
   }
   advanceLevel(state);
-}
-
-function jumpToBossStage() {
-  state.stage = BOSS_STAGE;
-  state.defeated = false;
-  state.levelComplete = false;
-  state.pendingUpgrades = 0;
-  const upgrades = createUpgrades();
-  for (const { key } of UPGRADES) upgrades[key] = MAX_UPGRADE_RANK;
-  state.player.level = MAX_PLAYER_LEVEL;
-  state.player.xp = 0;
-  state.player.upgrades = upgrades;
-  state.player.maxHealth = HEALTH_MAX + BOSS_TEST_HEART_UPGRADES;
-  state.player.health = state.player.maxHealth;
-  state.savedLevel = state.player.level;
-  state.savedXp = state.player.xp;
-  state.savedUpgrades = { ...upgrades };
-  state.savedMaxHealth = state.player.maxHealth;
-  startStage(state);
-  input.clear();
 }
 
 function togglePause() {
@@ -68,7 +46,6 @@ const input = createInput({
     if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);
   },
   onCast: (x, y) => castFireball(state, x, y),
-  onCheat: jumpToBossStage,
   onPause: togglePause,
   onAction: activateDefaultAction,
   onButton: activateButton,
@@ -96,14 +73,14 @@ function activateButton(action) {
     togglePause();
   } else if (action === 'action') {
     if (state.levelComplete) advance();
-    else if (state.defeated) reset(state.stage, { preserveCounters: true });
+    else if (state.defeated) reset(state.stage, { keepProgress: true });
   }
 }
 
 function updateCanvasLabel() {
   const actions = getCanvasButtons(state).map(({ label }) => label);
   const actionDescription = actions.length ? ` On-screen actions: ${actions.join(', ')}.` : '';
-  const label = `Little Wizard.${actionDescription} Move with arrows or WASD; click or tap to cast. Touch movement controls are at the lower left. Press Enter to activate the main action, L for the monster library in menus, Escape to pause or return, or B for the boss-stage test.`;
+  const label = `Little Wizard.${actionDescription} Move with arrows or WASD; click or tap to cast. Touch movement controls are at the lower left. Press Enter to activate the main action, L for the monster library in menus, or Escape to pause or return.`;
   if (canvas.getAttribute('aria-label') !== label) canvas.setAttribute('aria-label', label);
 }
 

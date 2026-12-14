@@ -31,7 +31,7 @@ export function createGameState() {
     deaths: 0,
     cameraX: 0,
     cameraY: 0,
-    // Progression persists through a run restart after defeat.
+    // Progression persists through a retry after defeat; a new run resets it.
     savedLevel: 0,
     savedXp: 0,
     savedMaxHealth: HEALTH_MAX,
@@ -56,17 +56,24 @@ export function startStage(state, showReady = true) {
   state.monsters = spawnStageEnemies(state.stage);
 }
 
-export function resetRun(state, stage = state.stage, { preserveCounters = false } = {}) {
-  const maxHealth = state.savedMaxHealth ?? HEALTH_MAX;
+// A new run (page load, RESTART GAME) wipes all progress, stats and the monster library.
+// A retry after defeat (keepProgress) restarts the stage with everything kept.
+export function resetRun(state, stage = state.stage, { keepProgress = false } = {}) {
+  if (!keepProgress) {
+    state.savedLevel = 0;
+    state.savedXp = 0;
+    state.savedMaxHealth = HEALTH_MAX;
+    state.savedUpgrades = createUpgrades();
+    state.pendingUpgrades = 0;
+    state.score = 0;
+    state.deaths = 0;
+    state.discoveredMonsters = new Set();
+  }
+  const maxHealth = state.savedMaxHealth;
   state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
   state.stage = stage;
   state.defeated = false;
   state.levelComplete = false;
-  if (!preserveCounters) {
-    state.score = 0;
-    state.deaths = 0;
-  }
-  state.discoveredMonsters = new Set();
   startStage(state);
 }
 
@@ -75,7 +82,7 @@ export function advanceLevel(state) {
   if (state.stage >= MAX_STAGE) return false;
   state.stage++;
   state.levelComplete = false;
-  startStage(state, false);
+  startStage(state);
   return true;
 }
 
