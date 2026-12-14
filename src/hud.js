@@ -134,17 +134,17 @@ function drawOverlay(ctx, state) {
   if (state.ready || state.paused) {
     ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     if (LOGO.complete && LOGO.naturalWidth > 0) {
-      ctx.drawImage(LOGO, 100, 2, 120, 90);
+      ctx.drawImage(LOGO, 8, 12, 144, 108);
     } else {
       ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(state.ready ? 'READY' : 'PAUSED', VIEW_WIDTH / 2, 39);
+      ctx.fillText(state.ready ? 'READY' : 'PAUSED', 80, 66);
     }
     ctx.textBaseline = 'top'; ctx.textAlign = 'center';
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
     const stageName = state.stage === BOSS_STAGE ? 'STAGE 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
-    ctx.fillText(state.ready ? stageName : `DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, VIEW_WIDTH / 2, 157);
+    ctx.fillText(state.ready ? stageName : `DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, 80, 140);
     ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace';
-    ctx.fillText(`v${APP_VERSION}`, VIEW_WIDTH / 2, VIEW_HEIGHT - 9);
+    ctx.fillText(`v${APP_VERSION}`, 80, VIEW_HEIGHT - 9);
     ctx.textAlign = 'left';
   }
 

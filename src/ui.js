@@ -25,16 +25,18 @@ export function getCanvasButtons(state) {
     return buttons;
   }
   if (state.ready || state.paused) {
-    const buttons = [
-      centeredButton(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', 92),
+    const menuX = VIEW_WIDTH - 136;
+    const menuWidth = 128;
+    const menuY = 44;
+    const menuGap = 9;
+    return [
+      {
+        ...centeredButton(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', menuY),
+        x: menuX, width: menuWidth,
+      },
+      { ...centeredButton('UPGRADE', 'upgrade', menuY + BUTTON_HEIGHT + menuGap), x: menuX, width: menuWidth },
+      { ...centeredButton('MONSTER LIBRARY', 'library', menuY + (BUTTON_HEIGHT + menuGap) * 2), x: menuX, width: menuWidth },
     ];
-    const upgradeButton = centeredButton('UPGRADE', 'upgrade', 124);
-    const libraryButton = centeredButton('MONSTER LIBRARY', 'library', 124);
-    const groupWidth = upgradeButton.width + 8 + libraryButton.width;
-    upgradeButton.x = Math.floor((VIEW_WIDTH - groupWidth) / 2);
-    libraryButton.x = upgradeButton.x + upgradeButton.width + 8;
-    buttons.push(upgradeButton, libraryButton);
-    return buttons;
   }
   if (state.pendingUpgrades > 0) return [];
   return [centeredButton('PAUSE', 'pause', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
