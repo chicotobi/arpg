@@ -26,6 +26,7 @@ This is a dependency-free browser ARPG built with HTML Canvas and native JavaScr
 - Keep world coordinates separate from screen/camera coordinates.
 - When changing enemy or player rendering, pass complete entity objects to renderer functions so entity metadata is not lost.
 - Use `requestAnimationFrame` and frame-delta clamping for the main loop.
+- Always increase `APP_VERSION` in `src/constants.js` with every change that reaches `main`, so the version shown on the start and pause screens identifies the deployed build. Increase the patch number (1.1.0 → 1.1.1) for fixes and small tweaks, the minor number (1.1.x → 1.2.0) for gameplay or feature changes.
 
 ## Validation
 
