@@ -24,15 +24,11 @@ export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;
 }
 
-export function anyUpgradeLeft(upgrades) {
-  return UPGRADES.some(({ key }) => canUpgrade(upgrades, key));
-}
-
 export function applyUpgrade(state, key) {
-  if (state.pendingUpgrades <= 0 || !canUpgrade(state.player.upgrades, key)) return false;
+  if (state.skillPoints <= 0 || !canUpgrade(state.player.upgrades, key)) return false;
   state.player.upgrades[key]++;
   state.savedUpgrades = { ...state.player.upgrades };
-  state.pendingUpgrades = anyUpgradeLeft(state.player.upgrades) ? state.pendingUpgrades - 1 : 0;
+  state.skillPoints--;
   return true;
 }
 

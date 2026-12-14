@@ -42,9 +42,9 @@ const input = createInput({
   canvas,
   getCamera: () => ({ x: state.cameraX, y: state.cameraY }),
   getState: () => state,
-  canCast: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && !state.heartContainer && state.pendingUpgrades === 0,
-  canMove: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && state.pendingUpgrades === 0,
-  isChoosing: () => state.pendingUpgrades > 0 && !state.defeated && (!state.paused || state.upgradeOpen),
+  canCast: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && !state.heartContainer,
+  canMove: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen,
+  isChoosing: () => state.skillPoints > 0 && state.upgradeOpen && !state.defeated,
   onChoose: ({ index, screenX, screenY }) => {
     const choice = index ?? choiceAt(screenX, screenY);
     if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);

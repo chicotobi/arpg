@@ -34,12 +34,18 @@ export function getCanvasButtons(state) {
         ...centeredButton(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', menuY),
         x: menuX, width: menuWidth,
       },
-      { ...centeredButton('UPGRADE', 'upgrade', menuY + BUTTON_HEIGHT + menuGap), x: menuX, width: menuWidth },
+      {
+        ...centeredButton('UPGRADE', 'upgrade', menuY + BUTTON_HEIGHT + menuGap),
+        x: menuX, width: menuWidth,
+        badgeCount: state.skillPoints,
+      },
       { ...centeredButton('MONSTER LIBRARY', 'library', menuY + (BUTTON_HEIGHT + menuGap) * 2), x: menuX, width: menuWidth },
     ];
   }
-  if (state.pendingUpgrades > 0) return [];
-  return [centeredButton('PAUSE', 'pause', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
+  return [{
+    ...centeredButton('PAUSE', 'pause', VIEW_HEIGHT - BUTTON_HEIGHT - 6),
+    badgeCount: state.skillPoints,
+  }];
 }
 
 export function getDirectionControlAt(x, y) {
@@ -68,6 +74,21 @@ export function drawCanvasButton(ctx, button, pressed = false) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(button.label, x + width / 2 + inset, y + height / 2 + inset);
+
+  if (button.badgeCount > 0) {
+    const badgeX = x + width - 2;
+    const badgeY = y + 2;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#e95143';
+    ctx.fill();
+    ctx.strokeStyle = '#fff4d6';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fff4d6';
+    ctx.font = `bold ${button.badgeCount > 9 ? 6 : 7}px monospace`;
+    ctx.fillText(String(button.badgeCount), badgeX, badgeY);
+  }
 }
 
 export function drawDirectionControls(ctx, heldDirections) {

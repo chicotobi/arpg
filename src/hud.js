@@ -148,7 +148,7 @@ function drawOverlay(ctx, state) {
     ctx.textAlign = 'left';
   }
 
-  const showingUpgrade = state.upgradeOpen || (state.pendingUpgrades > 0 && !state.paused && !state.defeated);
+  const showingUpgrade = state.upgradeOpen;
   if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !showingUpgrade) {
     ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 75, VIEW_HEIGHT - 50, 150, 14);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
@@ -175,10 +175,10 @@ function drawUpgradeChoice(ctx, state) {
   ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 14px monospace';
-  const readOnly = state.pendingUpgrades === 0;
-  ctx.fillText(readOnly ? 'UPGRADES' : 'LEVEL UP!', VIEW_WIDTH / 2, 22);
+  const readOnly = state.skillPoints === 0;
+  ctx.fillText(readOnly ? 'UPGRADES' : 'SKILLPOINTS', VIEW_WIDTH / 2, 22);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace';
-  const extra = state.pendingUpgrades > 1 ? `  (${state.pendingUpgrades} LEFT)` : '';
+  const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
   ctx.fillText((readOnly ? 'FIREBALL UPGRADE STATUS' : 'UPGRADE YOUR FIREBALL') + extra, VIEW_WIDTH / 2, 40);
 
   const { upgrades } = state.player;
@@ -219,9 +219,9 @@ export function drawHud(ctx, state, world, heldDirections) {
   drawStatus(ctx, state);
   drawMinimap(ctx, state, world, groundPalette(state.stage));
   drawOverlay(ctx, state);
-  if (!state.defeated && (state.upgradeOpen || (state.pendingUpgrades > 0 && !state.paused))) drawUpgradeChoice(ctx, state);
+  if (!state.defeated && state.upgradeOpen) drawUpgradeChoice(ctx, state);
   buttons.forEach(button => drawCanvasButton(ctx, button));
-  if (!state.ready && !state.paused && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0) {
+  if (!state.ready && !state.paused && !state.defeated && !state.levelComplete) {
     drawDirectionControls(ctx, heldDirections);
   }
 }

@@ -1,7 +1,7 @@
 import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
-import { anyUpgradeLeft, createUpgrades } from './upgrades.js';
+import { createUpgrades } from './upgrades.js';
 
 export const MAX_STAGE = BOSS_STAGE;
 export const MAX_PLAYER_LEVEL = 12;
@@ -38,8 +38,7 @@ export function createGameState() {
     savedXp: 0,
     savedMaxHealth: HEALTH_MAX,
     savedUpgrades: createUpgrades(),
-    // Level ups waiting for an upgrade choice; the game is frozen while this is > 0.
-    pendingUpgrades: 0,
+    skillPoints: 0,
   };
 }
 
@@ -67,7 +66,7 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.savedXp = 0;
     state.savedMaxHealth = HEALTH_MAX;
     state.savedUpgrades = createUpgrades();
-    state.pendingUpgrades = 0;
+    state.skillPoints = 0;
     state.score = 0;
     state.deaths = 0;
     state.discoveredMonsters = new Set();
@@ -102,7 +101,7 @@ export function gainXp(state, amount) {
   while (state.player.level < MAX_PLAYER_LEVEL && state.player.xp >= xpNeeded) {
     state.player.xp -= xpNeeded;
     state.player.level++;
-    if (anyUpgradeLeft(state.player.upgrades)) state.pendingUpgrades++;
+    state.skillPoints++;
     xpNeeded = xpNeededForLevel(state.player.level);
   }
   state.savedLevel = state.player.level;

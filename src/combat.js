@@ -10,7 +10,7 @@ const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
 
 export function castFireball(state, targetX, targetY) {
-  if (state.defeated || state.levelComplete || state.heartContainer || state.pendingUpgrades > 0 || state.fireballCooldown > 0) return;
+  if (state.defeated || state.levelComplete || state.heartContainer || state.fireballCooldown > 0) return;
   const dx = targetX - state.player.x;
   const dy = targetY - state.player.y;
   const aimAngle = Math.atan2(dy, dx);
@@ -114,8 +114,7 @@ function collectHeartContainer(state) {
 }
 
 export function updateCombat(state, dt, heldDirections) {
-  // A pending level-up choice freezes the whole game until an upgrade is picked.
-  if (state.defeated || state.levelComplete || state.ready || state.paused || state.libraryOpen || state.pendingUpgrades > 0) return;
+  if (state.defeated || state.levelComplete || state.ready || state.paused || state.libraryOpen) return;
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);

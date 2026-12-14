@@ -13,7 +13,7 @@ moves between them, and which state each transition changes.
 | **GAME** | Arena, HUD, minimap, boss bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc) |
 | **PAUSE** | Opaque menu, logo, deaths and monsters defeated | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L) |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
-| **UPGRADE** | Opaque screen with four fireball upgrades: RANGE, NUMBER, COOLDOWN, DAMAGE | frozen | click a choice or press 1–4 when pending; BACK (Esc) |
+| **UPGRADE** | Opaque screen with four fireball upgrades: RANGE, NUMBER, COOLDOWN, DAMAGE | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
 | **STAGE CLEAR** | Opaque screen, "STAGE CLEAR", stage number | frozen | NEXT LEVEL |
 | **GAME OVER** | Opaque screen, "GAME OVER", deaths, monsters defeated | frozen | PLAY AGAIN |
 | **VICTORY** | Opaque screen, "CONGRATULATIONS!", deaths, monsters defeated | frozen | RESTART GAME, MONSTER LIBRARY |
@@ -22,8 +22,9 @@ The heart container is part of GAME: after the last monster of stages 1–7 dies
 the player can still move (not cast) until the heart is collected.
 Every non-gameplay screen fully obscures the arena. After advancing to another
 stage, the ready menu's primary action is **START NEXT LEVEL**. UPGRADE is
-available from the ready and pause menus; without pending level-up choices it
-shows the current ranks read-only.
+available from the ready and pause menus; without skillpoints it shows the
+current ranks read-only. Unspent skillpoints are shown on the in-game PAUSE and
+menu UPGRADE buttons.
 
 ## Flow
 
@@ -38,11 +39,10 @@ stateDiagram-v2
     Game --> Pause: Esc / PAUSE
     Pause --> Game: RESUME / Esc
 
-    Game --> Upgrade: level up
-    Upgrade --> Upgrade: choice, more pending
-    Upgrade --> Game: last choice (entered from GAME)
+    Game --> Game: level up (skillpoint earned)
+    Upgrade --> Upgrade: spend skillpoint
     Upgrade --> Pause: Esc
-    Pause --> Upgrade: UPGRADE (with or without pending choices)
+    Pause --> Upgrade: UPGRADE (with or without skillpoints)
     Upgrade --> Pause: BACK (if opened from PAUSE)
     Upgrade --> Start: BACK (if opened from START)
 
@@ -79,13 +79,12 @@ stateDiagram-v2
 | START / PAUSE / VICTORY | L | LIBRARY | `libraryOpen = true` |
 | LIBRARY | BACK | previous screen | `libraryOpen = false` |
 | GAME | Esc / PAUSE | PAUSE | `paused = true` |
-| PAUSE / START | UPGRADE | UPGRADE | `upgradeOpen = true`; pending choices can be spent, otherwise view-only |
-| UPGRADE | BACK / Esc | PAUSE / START | `upgradeOpen = false` |
-| PAUSE | RESUME | GAME / UPGRADE | `paused = false`, input cleared; pending choices remain active |
-| UPGRADE | Esc | PAUSE | `paused = true`; pending choices are preserved |
+| PAUSE / START | UPGRADE | UPGRADE | `upgradeOpen = true`; skillpoints can be spent, otherwise view-only |
+| PAUSE | RESUME | GAME | `paused = false`, input cleared; skillpoints remain available |
+| UPGRADE | BACK / Esc | PAUSE / START | `upgradeOpen = false`; skillpoints are preserved |
 | GAME | monster killed | GAME | `score++`, `discoveredMonsters.add(level)`, XP gained |
-| GAME | XP reaches the next level and an upgrade is left | UPGRADE | `player.level++`, `player.xp -= needed`, `pendingUpgrades++`, `savedLevel`, `savedXp` |
-| UPGRADE | choice | UPGRADE / GAME / PAUSE | `player.upgrades[key]++`, `savedUpgrades`, `pendingUpgrades--` (0 once all are maxed); upgrades opened from pause remain open |
+| GAME | XP reaches the next level | GAME | `player.level++`, `player.xp -= needed`, `skillPoints++`, `savedLevel`, `savedXp` |
+| UPGRADE | choice | UPGRADE | `player.upgrades[key]++`, `savedUpgrades`, `skillPoints--` |
 | GAME | last monster killed (stages 1–7) | GAME + heart | `heartContainer = { x, y }` |
 | GAME | heart collected | STAGE CLEAR | `player.maxHealth++`, `savedMaxHealth`, `heartContainer = null`, `levelComplete = true` |
 | GAME | boss defeated (stage 8) | VICTORY | all monsters added to `discoveredMonsters`, `levelComplete = true` |
@@ -100,7 +99,7 @@ stateDiagram-v2
 |---|---|---|
 | Stage | 1 | same stage |
 | Level, XP, upgrades, max hearts | reset | kept |
-| Pending upgrade choices | reset | kept |
+| Skillpoints | reset | kept |
 | Score (monsters), deaths | reset | kept |
 | Monster library | reset | kept |
 | Health | full | full |
@@ -112,7 +111,7 @@ stateDiagram-v2
 | Frame | `lastTime`, `cameraX/Y`, held directions (input) | every frame / `input.clear()` |
 | Stage | `monsters`, `fireballs`, `enemyFireballs`, `fireballCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
 | Attempt | `player.health`, `defeated`, `levelComplete` | `resetRun()` |
-| Run | `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `pendingUpgrades`, `score`, `deaths`, `discoveredMonsters` | `resetRun()` without `keepProgress` |
+| Run | `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `skillPoints`, `score`, `deaths`, `discoveredMonsters` | `resetRun()` without `keepProgress` |
 
 ## Screen flags
 
@@ -122,7 +121,7 @@ The visible screen follows from these flags, checked by `getCanvasButtons()`
 | Screen | Condition |
 |---|---|
 | LIBRARY | `libraryOpen` |
-| UPGRADE | `upgradeOpen` or (`pendingUpgrades > 0`, not paused, and not defeated) |
+| UPGRADE | `upgradeOpen` |
 | GAME OVER | `defeated` |
 | VICTORY | `levelComplete && stage === BOSS_STAGE` |
 | STAGE CLEAR | `levelComplete` |
@@ -132,5 +131,6 @@ The visible screen follows from these flags, checked by `getCanvasButtons()`
 
 The player can only move and cast on GAME (`canMove` / `canCast` in
 `src/game.js`); casting is also blocked while a heart container is on the field.
-When changing a transition, update the flags, the buttons in `src/ui.js`, the
-overlay in `src/hud.js` and this page together.
+Unspent skillpoints do not interrupt gameplay. When changing a transition,
+update the flags, the buttons in `src/ui.js`, the overlay in `src/hud.js` and
+this page together.
