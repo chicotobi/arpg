@@ -17,16 +17,15 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     const bounds = canvas.getBoundingClientRect();
     const screenX = (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width;
     const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
-    if (isChoosing()) {
-      onChoose({ screenX, screenY });
-      return;
-    }
-
     const button = getCanvasButtons(getState()).find(({ x, y, width, height }) =>
       screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height,
     );
     if (button) {
       onButton(button.action);
+      return;
+    }
+    if (isChoosing()) {
+      onChoose({ screenX, screenY });
       return;
     }
 
@@ -48,14 +47,14 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
       event.preventDefault();
       heldDirections.add(direction);
     }
-    if (isChoosing()) {
-      const index = Number(event.key) - 1;
-      if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });
-      return;
-    }
     if (event.key === 'Escape') {
       event.preventDefault();
       onPause();
+      return;
+    }
+    if (isChoosing()) {
+      const index = Number(event.key) - 1;
+      if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });
       return;
     }
     if ((event.key === 'Enter' || event.key === ' ') && !event.repeat && !canCast()) {

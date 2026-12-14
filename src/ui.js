@@ -17,7 +17,7 @@ function centeredButton(label, action, y) {
 
 export function getCanvasButtons(state) {
   if (state.libraryOpen) return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
-  if (state.pendingUpgrades > 0) return [];
+  if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', x: 4, y: 4, width: 44, height: 18 }];
   if (state.defeated) return [centeredButton('PLAY AGAIN', 'action', 112)];
   if (state.levelComplete) {
     const buttons = [centeredButton(state.stage >= BOSS_STAGE ? 'RESTART GAME' : 'NEXT LEVEL', 'action', 104)];
@@ -25,11 +25,18 @@ export function getCanvasButtons(state) {
     return buttons;
   }
   if (state.ready || state.paused) {
-    return [
-      centeredButton(state.ready ? 'START' : 'RESUME', 'resume', 92),
-      centeredButton('MONSTER LIBRARY', 'library', 130),
+    const buttons = [
+      centeredButton(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', 92),
     ];
+    const upgradeButton = centeredButton('UPGRADE', 'upgrade', 124);
+    const libraryButton = centeredButton('MONSTER LIBRARY', 'library', 124);
+    const groupWidth = upgradeButton.width + 8 + libraryButton.width;
+    upgradeButton.x = Math.floor((VIEW_WIDTH - groupWidth) / 2);
+    libraryButton.x = upgradeButton.x + upgradeButton.width + 8;
+    buttons.push(upgradeButton, libraryButton);
+    return buttons;
   }
+  if (state.pendingUpgrades > 0) return [];
   return [centeredButton('PAUSE', 'pause', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
 }
 

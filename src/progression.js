@@ -21,7 +21,9 @@ export function createGameState() {
     heartContainer: null,
     stage: 1,
     ready: true,
+    nextLevelReady: false,
     paused: false,
+    upgradeOpen: false,
     libraryOpen: false,
     discoveredMonsters: new Set(),
     defeated: false,
@@ -52,6 +54,7 @@ export function startStage(state, showReady = true) {
   centerCamera(state);
   state.ready = showReady;
   state.paused = false;
+  state.upgradeOpen = false;
   state.libraryOpen = false;
   state.monsters = spawnStageEnemies(state.stage);
 }
@@ -72,6 +75,7 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
   const maxHealth = state.savedMaxHealth;
   state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
   state.stage = stage;
+  state.nextLevelReady = false;
   state.defeated = false;
   state.levelComplete = false;
   startStage(state);
@@ -82,6 +86,7 @@ export function advanceLevel(state) {
   if (state.stage >= MAX_STAGE) return false;
   state.stage++;
   state.levelComplete = false;
+  state.nextLevelReady = true;
   startStage(state);
   return true;
 }

@@ -132,7 +132,7 @@ function drawOverlay(ctx, state) {
   }
 
   if (state.ready || state.paused) {
-    ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     if (LOGO.complete && LOGO.naturalWidth > 0) {
       ctx.drawImage(LOGO, 100, 2, 120, 90);
     } else {
@@ -148,7 +148,8 @@ function drawOverlay(ctx, state) {
     ctx.textAlign = 'left';
   }
 
-  if (state.heartContainer && !state.defeated) {
+  const showingUpgrade = state.upgradeOpen || (state.pendingUpgrades > 0 && !state.paused && !state.defeated);
+  if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !showingUpgrade) {
     ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 75, VIEW_HEIGHT - 50, 150, 14);
     ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
     ctx.fillText('MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 47);
@@ -156,7 +157,7 @@ function drawOverlay(ctx, state) {
   }
 
   if (state.defeated || state.levelComplete) {
-    ctx.fillStyle = 'rgba(20,35,30,.72)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
     const finalVictory = state.levelComplete && state.stage === BOSS_STAGE;
     ctx.fillText(state.defeated ? 'GAME OVER' : finalVictory ? 'CONGRATULATIONS!' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
@@ -171,29 +172,33 @@ function drawOverlay(ctx, state) {
 }
 
 function drawUpgradeChoice(ctx, state) {
-  ctx.fillStyle = 'rgba(20,35,30,.78)'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 14px monospace';
-  ctx.fillText('LEVEL UP!', VIEW_WIDTH / 2, 22);
+  const readOnly = state.pendingUpgrades === 0;
+  ctx.fillText(readOnly ? 'UPGRADES' : 'LEVEL UP!', VIEW_WIDTH / 2, 22);
   ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace';
   const extra = state.pendingUpgrades > 1 ? `  (${state.pendingUpgrades} LEFT)` : '';
-  ctx.fillText('UPGRADE YOUR FIREBALL' + extra, VIEW_WIDTH / 2, 40);
+  ctx.fillText((readOnly ? 'FIREBALL UPGRADE STATUS' : 'UPGRADE YOUR FIREBALL') + extra, VIEW_WIDTH / 2, 40);
 
   const { upgrades } = state.player;
   UPGRADES.forEach((upgrade, index) => {
     const r = choiceRect(index);
     const rank = upgrades[upgrade.key];
     const maxed = rank >= MAX_UPGRADE_RANK;
-    ctx.fillStyle = maxed ? 'rgba(89,63,58,.6)' : 'rgba(32,59,134,.9)';
+    ctx.fillStyle = maxed || readOnly ? '#593f3a' : '#203b86';
     ctx.fillRect(r.x, r.y, r.width, r.height);
-    ctx.strokeStyle = maxed ? '#593f3a' : '#ffe45c'; ctx.lineWidth = 1;
+    ctx.strokeStyle = maxed || readOnly ? '#8d7a70' : '#ffe45c'; ctx.lineWidth = 1;
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
 
     ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace';
-    ctx.fillStyle = maxed ? '#8d7a70' : '#fff4d6';
+    ctx.fillStyle = maxed || readOnly ? '#c1a99d' : '#fff4d6';
     ctx.fillText(`${index + 1} ${upgrade.label}`, r.x + 6, r.y + 4);
     ctx.font = '7px monospace';
-    ctx.fillText(maxed ? upgrade.describe(rank) + '  MAX' : `${upgrade.describe(rank)} > ${upgrade.describe(rank + 1)}`, r.x + 6, r.y + 13);
+    const detail = maxed ? `${upgrade.describe(rank)}  MAX` :
+      readOnly ? `${upgrade.describe(rank)}  CURRENT` :
+        `${upgrade.describe(rank)} > ${upgrade.describe(rank + 1)}`;
+    ctx.fillText(detail, r.x + 6, r.y + 13);
 
     // Rank pips: filled for each upgrade already taken.
     for (let i = 0; i < MAX_UPGRADE_RANK; i++) {
@@ -214,7 +219,7 @@ export function drawHud(ctx, state, world, heldDirections) {
   drawStatus(ctx, state);
   drawMinimap(ctx, state, world, groundPalette(state.stage));
   drawOverlay(ctx, state);
-  if (state.pendingUpgrades > 0 && !state.defeated) drawUpgradeChoice(ctx, state);
+  if (!state.defeated && (state.upgradeOpen || (state.pendingUpgrades > 0 && !state.paused))) drawUpgradeChoice(ctx, state);
   buttons.forEach(button => drawCanvasButton(ctx, button));
   if (!state.ready && !state.paused && !state.defeated && !state.levelComplete && state.pendingUpgrades === 0) {
     drawDirectionControls(ctx, heldDirections);

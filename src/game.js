@@ -29,7 +29,11 @@ function togglePause() {
     state.libraryOpen = false;
     return;
   }
-  if (state.defeated || state.levelComplete || state.pendingUpgrades > 0) return;
+  if (state.defeated || state.levelComplete) return;
+  if (state.upgradeOpen) {
+    state.upgradeOpen = false;
+    return;
+  }
   if (state.ready) return;
   state.paused = !state.paused;
 }
@@ -40,7 +44,7 @@ const input = createInput({
   getState: () => state,
   canCast: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && !state.heartContainer && state.pendingUpgrades === 0,
   canMove: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && state.pendingUpgrades === 0,
-  isChoosing: () => state.pendingUpgrades > 0 && !state.defeated,
+  isChoosing: () => state.pendingUpgrades > 0 && !state.defeated && (!state.paused || state.upgradeOpen),
   onChoose: ({ index, screenX, screenY }) => {
     const choice = index ?? choiceAt(screenX, screenY);
     if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);
@@ -52,7 +56,8 @@ const input = createInput({
 });
 
 function activateDefaultAction() {
-  if (state.libraryOpen) activateButton('back');
+  if (state.upgradeOpen) activateButton('upgradeBack');
+  else if (state.libraryOpen) activateButton('back');
   else if (state.ready || state.paused) activateButton('resume');
   else activateButton('action');
 }
@@ -62,8 +67,14 @@ function activateButton(action) {
     if (!state.ready && !state.paused) return;
     state.ready = false;
     state.paused = false;
+    state.nextLevelReady = false;
+    state.upgradeOpen = false;
     state.libraryOpen = false;
     input.clear();
+  } else if (action === 'upgrade') {
+    if (state.ready || state.paused) state.upgradeOpen = true;
+  } else if (action === 'upgradeBack') {
+    state.upgradeOpen = false;
   } else if (action === 'library') {
     const finalVictory = state.levelComplete && state.stage >= MAX_STAGE && !state.defeated;
     if (state.ready || state.paused || finalVictory) state.libraryOpen = true;
