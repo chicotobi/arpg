@@ -8,7 +8,7 @@ const keyDirections = {
   ArrowDown: 'down', s: 'down', S: 'down',
 };
 
-export function createInput({ canvas, getCamera, getState, canCast, canMove, onCast, onAction, onPause, onCheat, isChoosing, onChoose, onButton }) {
+export function createInput({ canvas, getCamera, getState, canCast, canMove, onCast, onAction, onPause, isChoosing, onChoose, onButton }) {
   const heldDirections = new Set();
   const keysByPointer = new Map();
 
@@ -66,11 +66,6 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     if ((event.key === 'l' || event.key === 'L') && !event.repeat) {
       event.preventDefault();
       onButton('library');
-      return;
-    }
-    if ((event.key === 'b' || event.key === 'B') && !event.repeat) {
-      event.preventDefault();
-      onCheat();
       return;
     }
   }
