@@ -1,4 +1,4 @@
-import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { drawMonster } from './renderers.js';
@@ -10,81 +10,122 @@ const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTE
 const LOGO = new Image();
 LOGO.src = './logo.png';
 
-function drawMinimap(ctx, state, world, ground) {
-  const frame = { x: VIEW_WIDTH - 82, y: VIEW_HEIGHT - 53, width: 76, height: 47 };
-  const map = { x: frame.x + 4, y: frame.y + 4, width: 68, height: 38 };
-  const scaleX = map.width / WORLD_WIDTH;
-  const scaleY = map.height / WORLD_HEIGHT;
-  const mapX = (worldX) => map.x + worldX * scaleX;
-  const mapY = (worldY) => map.y + worldY * scaleY;
+// Exact 1/10 scale (world 640x360 -> 64x36) so every mark lands on a whole pixel.
+const MINIMAP_SCALE = 10;
+const MINIMAP = { width: WORLD_WIDTH / MINIMAP_SCALE, height: WORLD_HEIGHT / MINIMAP_SCALE };
+const minimapTerrainCache = new Map();
 
-  // Same bevel as the canvas buttons: drop shadow, light top/left edge, dark bottom/right edge.
-  ctx.fillStyle = '#102b20';
-  ctx.fillRect(frame.x + 2, frame.y + 2, frame.width, frame.height);
-  ctx.fillStyle = 'rgba(20, 35, 30, 0.95)';
-  ctx.fillRect(frame.x, frame.y, frame.width, frame.height);
-  ctx.fillStyle = '#fff4d6';
-  ctx.fillRect(frame.x, frame.y, frame.width, 1);
-  ctx.fillRect(frame.x, frame.y, 1, frame.height);
-  ctx.fillStyle = '#102b20';
-  ctx.fillRect(frame.x + frame.width - 1, frame.y + 1, 1, frame.height - 1);
-  ctx.fillRect(frame.x + 1, frame.y + frame.height - 1, frame.width - 1, 1);
+// Terrain never changes within a stage palette, so it is rendered once into an offscreen canvas.
+function minimapTerrain(world, ground) {
+  let entry = minimapTerrainCache.get(ground);
+  if (entry?.world === world) return entry.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = MINIMAP.width;
+  canvas.height = MINIMAP.height;
+  const ctx = canvas.getContext('2d');
+  const px = (value) => Math.floor(value / MINIMAP_SCALE);
   ctx.fillStyle = ground.base;
-  ctx.fillRect(map.x, map.y, map.width, map.height);
-
-  // Small scenery marks establish the full arena layout without obscuring actors.
+  ctx.fillRect(0, 0, MINIMAP.width, MINIMAP.height);
   ctx.fillStyle = ground.grass;
-  for (const [x, y] of world.grass) {
-    ctx.fillRect(mapX(x), mapY(y), 0.7, 0.7);
-  }
-  ctx.fillStyle = '#28683b';
-  for (const tree of world.trees) {
-    ctx.fillRect(mapX(tree.x) - 0.6, mapY(tree.y) - 0.6, 1.5, 1.5);
-  }
-  ctx.fillStyle = '#a8a58d';
+  world.grass.forEach(([x, y], index) => {
+    if (index % 6 === 0) ctx.fillRect(px(x), px(y), 1, 1);
+  });
   for (const stone of world.stones) {
-    ctx.fillRect(mapX(stone.x) - 0.4, mapY(stone.y) - 0.4, 1, 1);
+    ctx.fillStyle = '#a8a58d';
+    ctx.fillRect(px(stone.x), px(stone.y), 1, 1);
   }
+  for (const tree of world.trees) {
+    const x = px(tree.x);
+    const y = px(tree.y);
+    ctx.fillStyle = '#1d4a2b';
+    ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = '#3d8a4f';
+    ctx.fillRect(x, y, 1, 1);
+  }
+  minimapTerrainCache.set(ground, { world, canvas });
+  return canvas;
+}
+
+function drawMinimap(ctx, state, world, ground) {
+  const frame = { x: VIEW_WIDTH - MINIMAP.width - 10, y: VIEW_HEIGHT - MINIMAP.height - 10, width: MINIMAP.width + 6, height: MINIMAP.height + 6 };
+  const map = { x: frame.x + 3, y: frame.y + 3 };
+  const mapX = (worldX) => map.x + Math.floor(worldX / MINIMAP_SCALE);
+  const mapY = (worldY) => map.y + Math.floor(worldY / MINIMAP_SCALE);
+  const { x, y, width: w, height: h } = frame;
+
+  // Frame: drop shadow, dark outline with notched corners, panel, light top/left and dark bottom/right bevel.
+  ctx.fillStyle = 'rgba(16, 43, 32, 0.55)';
+  ctx.fillRect(x + 2, y + 2, w, h);
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(x + 1, y, w - 2, h);
+  ctx.fillRect(x, y + 1, w, h - 2);
+  ctx.fillStyle = '#173c2d';
+  ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(x + 2, y + 1, w - 4, 1);
+  ctx.fillRect(x + 1, y + 2, 1, h - 4);
+  ctx.fillStyle = '#0c2018';
+  ctx.fillRect(x + 2, y + h - 2, w - 4, 1);
+  ctx.fillRect(x + w - 2, y + 2, 1, h - 4);
+  // Inner dark line separates the map from the bevel.
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(map.x - 1, map.y - 1, MINIMAP.width + 2, MINIMAP.height + 2);
+  ctx.drawImage(minimapTerrain(world, ground), map.x, map.y);
+
+  // Visible part of the arena as a 1px outline.
+  const view = {
+    x: mapX(state.cameraX), y: mapY(state.cameraY),
+    width: VIEW_WIDTH / MINIMAP_SCALE, height: VIEW_HEIGHT / MINIMAP_SCALE,
+  };
+  ctx.fillStyle = 'rgba(255, 244, 214, 0.85)';
+  ctx.fillRect(view.x, view.y, view.width, 1);
+  ctx.fillRect(view.x, view.y + view.height - 1, view.width, 1);
+  ctx.fillRect(view.x, view.y + 1, 1, view.height - 2);
+  ctx.fillRect(view.x + view.width - 1, view.y + 1, 1, view.height - 2);
 
   for (const monster of state.monsters) {
-    const markerX = Math.round(mapX(monster.x));
-    const markerY = Math.round(mapY(monster.y));
+    const mx = mapX(monster.x);
+    const my = mapY(monster.y);
     if (monster.isBoss) {
-      ctx.fillStyle = '#102b20';
-      ctx.fillRect(markerX - 2, markerY - 2, 5, 5);
+      ctx.fillStyle = HUD_DARK;
+      ctx.fillRect(mx - 2, my - 2, 5, 5);
       ctx.fillStyle = '#e95143';
-      ctx.fillRect(markerX - 1, markerY - 1, 3, 3);
+      ctx.fillRect(mx - 1, my - 1, 3, 3);
+      ctx.fillStyle = '#ffb3a8';
+      ctx.fillRect(mx - 1, my - 1, 1, 1);
     } else {
       ctx.fillStyle = '#f2c84b';
-      ctx.fillRect(markerX - 1, markerY - 1, 2, 2);
+      ctx.fillRect(mx, my, 2, 2);
+      ctx.fillStyle = '#a3561f';
+      ctx.fillRect(mx + 1, my + 1, 1, 1);
     }
   }
 
-  // The rectangle shows the portion of the arena currently visible in the main view.
-  ctx.strokeStyle = '#fff4d6';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(
-    mapX(state.cameraX) + 0.5,
-    mapY(state.cameraY) + 0.5,
-    VIEW_WIDTH * scaleX - 1,
-    VIEW_HEIGHT * scaleY - 1,
-  );
+  if (state.heartContainer) {
+    const hx = mapX(state.heartContainer.x);
+    const hy = mapY(state.heartContainer.y);
+    ctx.fillStyle = '#e95143';
+    ctx.fillRect(hx - 1, hy - 1, 1, 1);
+    ctx.fillRect(hx + 1, hy - 1, 1, 1);
+    ctx.fillRect(hx - 1, hy, 3, 1);
+    ctx.fillRect(hx, hy + 1, 1, 1);
+  }
 
-  // Keep the wizard visible even when the map is scaled down to a few pixels.
-  const playerX = Math.round(mapX(state.player.x));
-  const playerY = Math.round(mapY(state.player.y));
-  ctx.fillStyle = '#102b20';
-  ctx.fillRect(playerX - 2, playerY - 2, 5, 5);
+  // Wizard last, as a plus with a dark outline so it stays visible on any ground.
+  const px = mapX(state.player.x);
+  const py = mapY(state.player.y);
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(px - 1, py - 2, 3, 5);
+  ctx.fillRect(px - 2, py - 1, 5, 3);
   ctx.fillStyle = '#4f7cf0';
-  ctx.fillRect(playerX - 1, playerY - 1, 3, 3);
+  ctx.fillRect(px, py - 1, 1, 3);
+  ctx.fillRect(px - 1, py, 3, 1);
   ctx.fillStyle = '#ffe45c';
-  ctx.fillRect(playerX, playerY, 1, 1);
+  ctx.fillRect(px, py, 1, 1);
 }
 
 // 7x6 pixel-art heart; each row is a bitmask of filled columns.
 const HEART_PIXELS = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
-const HUD_DARK = '#102b20';
-const HUD_LIGHT = '#fff4d6';
 const PANEL_HEIGHT = 14;
 
 function drawHeartShape(ctx, x, y) {
@@ -163,16 +204,14 @@ function drawStatus(ctx, state) {
   }
 }
 
+const text = (ctx, value, x, y, color = HUD_LIGHT, { align = 'center', scale = 1 } = {}) =>
+  drawPixelText(ctx, value, x, y, { color, align, scale, shadow: HUD_DARK });
+
 function drawOverlay(ctx, state) {
-  // Canvas text state leaks between frames (buttons draw with 'middle'); overlays below assume 'top'.
-  ctx.textBaseline = 'top';
   if (state.libraryOpen) {
     ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('MONSTER LIBRARY', VIEW_WIDTH / 2, 9);
-    ctx.fillStyle = '#fff4d6'; ctx.font = '6px monospace';
-    ctx.fillText('DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 25);
+    text(ctx, 'MONSTER LIBRARY', VIEW_WIDTH / 2, 8, '#ffe45c', { scale: 2 });
+    text(ctx, 'DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 24);
 
     MONSTER_LIBRARY_NAMES.forEach((name, index) => {
       const level = index + 1;
@@ -180,12 +219,8 @@ function drawOverlay(ctx, state) {
       const y = index < 4 ? 61 : 122;
       const discovered = state.discoveredMonsters.has(level);
       drawMonster(ctx, { x, y, level, isBoss: level === BOSS_STAGE, silhouette: !discovered });
-      ctx.fillStyle = discovered ? '#fff4d6' : '#8b9690';
-      ctx.font = 'bold 7px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(discovered ? name : '???', x, y + 15);
+      text(ctx, discovered ? name : '???', x, y + 16, discovered ? HUD_LIGHT : '#8b9690');
     });
-    ctx.textAlign = 'left';
     return;
   }
 
@@ -194,68 +229,59 @@ function drawOverlay(ctx, state) {
     if (LOGO.complete && LOGO.naturalWidth > 0) {
       ctx.drawImage(LOGO, 8, 12, 144, 108);
     } else {
-      ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(state.ready ? 'READY' : 'PAUSED', 80, 66);
+      text(ctx, state.ready ? 'READY' : 'PAUSED', 80, 58, '#ffe45c', { scale: 3 });
     }
-    ctx.textBaseline = 'top'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 7px monospace';
-    const stageName = state.stage === BOSS_STAGE ? 'STAGE 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
-    ctx.fillText(state.ready ? stageName : `DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, 80, 140);
-    ctx.fillStyle = '#8b9690'; ctx.font = '7px monospace';
-    ctx.fillText(`v${APP_VERSION}`, 80, VIEW_HEIGHT - 9);
-    ctx.textAlign = 'left';
+    const stats = `DEATHS ${state.deaths} • MONSTERS ${state.score}`;
+    if (state.ready && state.nextLevelReady) {
+      // Between stages this menu is the only screen: say what was cleared, then the run stats.
+      text(ctx, `STAGE ${state.stage - 1} CLEAR`, 80, 132, '#ffe45c');
+      text(ctx, stats, 80, 144);
+    } else if (state.ready) {
+      text(ctx, state.stage === BOSS_STAGE ? 'STAGE 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`, 80, 140);
+    } else {
+      text(ctx, stats, 80, 140);
+    }
+    text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8b9690');
   }
 
-  const showingUpgrade = state.upgradeOpen;
-  if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !showingUpgrade) {
+  if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !state.upgradeOpen) {
     ctx.fillStyle = 'rgba(20, 35, 30, 0.9)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
     ctx.fillStyle = HUD_DARK; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 37, 124, 1);
-    drawPixelText(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46, { color: HUD_LIGHT, align: 'center', shadow: HUD_DARK });
+    text(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46);
   }
 
+  // levelComplete is only set after the boss, so it always means victory.
   if (state.defeated || state.levelComplete) {
     ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-    const finalVictory = state.levelComplete && state.stage === BOSS_STAGE;
-    ctx.fillText(state.defeated ? 'GAME OVER' : finalVictory ? 'CONGRATULATIONS!' : 'STAGE CLEAR', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
-    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace';
-    if (state.defeated || finalVictory) {
-      ctx.fillText(`DEATHS ${state.deaths}  •  MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
-    } else {
-      ctx.fillText(`STAGE ${state.stage}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
-    }
-    ctx.textAlign = 'left';
+    text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
+    text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
   }
 }
 
 function drawUpgradeChoice(ctx, state) {
   ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-  ctx.textBaseline = 'top'; ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffe45c'; ctx.font = 'bold 14px monospace';
   const readOnly = state.skillPoints === 0;
-  ctx.fillText(readOnly ? 'UPGRADES' : 'SKILLPOINTS', VIEW_WIDTH / 2, 22);
-  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace';
+  text(ctx, readOnly ? 'UPGRADES' : 'SKILLPOINTS', VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
   const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
-  ctx.fillText((readOnly ? 'FIREBALL UPGRADE STATUS' : 'UPGRADE YOUR FIREBALL') + extra, VIEW_WIDTH / 2, 40);
+  text(ctx, (readOnly ? 'FIREBALL UPGRADE STATUS' : 'UPGRADE YOUR FIREBALL') + extra, VIEW_WIDTH / 2, 40);
 
   const { upgrades } = state.player;
   UPGRADES.forEach((upgrade, index) => {
     const r = choiceRect(index);
     const rank = upgrades[upgrade.key];
     const maxed = rank >= MAX_UPGRADE_RANK;
-    ctx.fillStyle = maxed || readOnly ? '#593f3a' : '#203b86';
+    const inactive = maxed || readOnly;
+    ctx.fillStyle = inactive ? '#8d7a70' : '#ffe45c';
     ctx.fillRect(r.x, r.y, r.width, r.height);
-    ctx.strokeStyle = maxed || readOnly ? '#8d7a70' : '#ffe45c'; ctx.lineWidth = 1;
-    ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+    ctx.fillStyle = inactive ? '#593f3a' : '#203b86';
+    ctx.fillRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
 
-    ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace';
-    ctx.fillStyle = maxed || readOnly ? '#c1a99d' : '#fff4d6';
-    ctx.fillText(`${index + 1} ${upgrade.label}`, r.x + 6, r.y + 4);
-    ctx.font = '7px monospace';
+    const color = inactive ? '#c1a99d' : HUD_LIGHT;
+    text(ctx, `${index + 1} ${upgrade.label}`, r.x + 6, r.y + 5, color, { align: 'left' });
     const detail = maxed ? `${upgrade.describe(rank)}  MAX` :
       readOnly ? `${upgrade.describe(rank)}  CURRENT` :
         `${upgrade.describe(rank)} > ${upgrade.describe(rank + 1)}`;
-    ctx.fillText(detail, r.x + 6, r.y + 13);
+    text(ctx, detail, r.x + 6, r.y + 13, color, { align: 'left' });
 
     // Rank pips: filled for each upgrade already taken.
     for (let i = 0; i < MAX_UPGRADE_RANK; i++) {
@@ -263,7 +289,6 @@ function drawUpgradeChoice(ctx, state) {
       ctx.fillRect(r.x + r.width - 34 + i * 10, r.y + 8, 7, 7);
     }
   });
-  ctx.textAlign = 'left';
 }
 
 export function drawHud(ctx, state, world, heldDirections) {

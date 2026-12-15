@@ -1,6 +1,6 @@
 import { castFireball, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
-import { advanceLevel, createGameState, MAX_STAGE, resetRun } from './progression.js';
+import { createGameState, MAX_STAGE, resetRun } from './progression.js';
 import { createInput } from './input.js';
 import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
@@ -14,14 +14,6 @@ const world = createWorld();
 function reset(stage = state.stage, options) {
   resetRun(state, stage, options);
   input.clear();
-}
-
-function advance() {
-  if (state.levelComplete && state.stage >= MAX_STAGE) {
-    reset(1);
-    return;
-  }
-  advanceLevel(state);
 }
 
 function togglePause() {
@@ -83,7 +75,8 @@ function activateButton(action) {
   } else if (action === 'pause') {
     togglePause();
   } else if (action === 'action') {
-    if (state.levelComplete) advance();
+    // levelComplete only happens after the boss: start a new run.
+    if (state.levelComplete) reset(1);
     else if (state.defeated) reset(state.stage, { keepProgress: true });
   }
 }

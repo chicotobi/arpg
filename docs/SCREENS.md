@@ -9,17 +9,18 @@ moves between them, and which state each transition changes.
 
 | Screen | What is shown | World | Buttons / keys |
 |---|---|---|---|
-| **START** | Opaque menu, logo, stage name ("STAGE 3/7", "STAGE 8 - BOSS") | frozen | START / START NEXT LEVEL (Enter / Space), UPGRADE, MONSTER LIBRARY (L) |
+| **START** | Opaque menu, logo, stage name ("STAGE 3/7", "STAGE 8 - BOSS"); after clearing a stage instead "STAGE N CLEAR" plus deaths and monsters defeated | frozen | START / START NEXT LEVEL (Enter / Space), UPGRADE, MONSTER LIBRARY (L) |
 | **GAME** | Arena, top status bar (hearts, stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
 | **PAUSE** | Opaque menu, logo, deaths and monsters defeated | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L) |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
 | **UPGRADE** | Opaque screen with four fireball upgrades: RANGE, NUMBER, COOLDOWN, DAMAGE | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
-| **STAGE CLEAR** | Opaque screen, "STAGE CLEAR", stage number | frozen | NEXT LEVEL |
 | **GAME OVER** | Opaque screen, "GAME OVER", deaths, monsters defeated | frozen | PLAY AGAIN |
 | **VICTORY** | Opaque screen, "CONGRATULATIONS!", deaths, monsters defeated | frozen | RESTART GAME, MONSTER LIBRARY |
 
 The heart container is part of GAME: after the last monster of stages 1–7 dies
-the player can still move (not cast) until the heart is collected.
+the player can still move (not cast) until the heart is collected. Collecting it
+advances the stage and goes straight to START — there is no separate stage-clear
+screen. All screen text uses the 3x5 pixel font (`src/pixelfont.js`).
 Every non-gameplay screen fully obscures the arena. After advancing to another
 stage, the ready menu's primary action is **START NEXT LEVEL**. UPGRADE is
 available from the ready and pause menus; without skillpoints it shows the
@@ -46,11 +47,10 @@ stateDiagram-v2
     Upgrade --> Pause: BACK (if opened from PAUSE)
     Upgrade --> Start: BACK (if opened from START)
 
-    Game --> StageClear: heart collected (stages 1-7)
+    Game --> Start: heart collected (stages 1-7, stage + 1)
     Game --> GameOver: health 0
     Game --> Victory: boss defeated (stage 8)
 
-    StageClear --> Start: NEXT LEVEL (stage + 1)
     GameOver --> Start: PLAY AGAIN (same stage, keep progress)
     Victory --> Start: RESTART GAME (stage 1, new run)
 ```
@@ -86,10 +86,9 @@ stateDiagram-v2
 | GAME | XP reaches the next level | GAME | `player.level++`, `player.xp -= needed`, `skillPoints++`, `savedLevel`, `savedXp` |
 | UPGRADE | choice | UPGRADE | `player.upgrades[key]++`, `savedUpgrades`, `skillPoints--` |
 | GAME | last monster killed (stages 1–7) | GAME + heart | `heartContainer = { x, y }` |
-| GAME | heart collected | STAGE CLEAR | `player.maxHealth++`, `savedMaxHealth`, `heartContainer = null`, `levelComplete = true` |
+| GAME | heart collected (stages 1–7) | START | `player.maxHealth++`, `savedMaxHealth`, `heartContainer = null`, `advanceLevel()`: `stage++`, `nextLevelReady = true`, `startStage()`; primary action is START NEXT LEVEL |
 | GAME | boss defeated (stage 8) | VICTORY | all monsters added to `discoveredMonsters`, `levelComplete = true` |
 | GAME | health 0 | GAME OVER | `defeated = true`, `deaths++` |
-| STAGE CLEAR | NEXT LEVEL | START | `stage++`, `levelComplete = false`, `nextLevelReady = true`, `startStage()`; primary action is START NEXT LEVEL |
 | GAME OVER | PLAY AGAIN | START | `resetRun(state, stage, { keepProgress: true })` — retry |
 | VICTORY | RESTART GAME | START (stage 1) | `resetRun(state, 1)` — new run |
 
@@ -123,8 +122,7 @@ The visible screen follows from these flags, checked by `getCanvasButtons()`
 | LIBRARY | `libraryOpen` |
 | UPGRADE | `upgradeOpen` |
 | GAME OVER | `defeated` |
-| VICTORY | `levelComplete && stage === BOSS_STAGE` |
-| STAGE CLEAR | `levelComplete` |
+| VICTORY | `levelComplete` (only set when the boss is defeated) |
 | START | `ready` |
 | PAUSE | `paused` |
 | GAME | none of the above |

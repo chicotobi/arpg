@@ -1,7 +1,7 @@
 import { BOSS_STAGE, FIREBALL_SPEED, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
-import { gainXp } from './progression.js';
+import { advanceLevel, gainXp } from './progression.js';
 import { fireballCooldown, fireballCount, fireballDamage, fireballLifetime } from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
 
@@ -110,7 +110,7 @@ function collectHeartContainer(state) {
   state.player.health = state.player.maxHealth;
   state.savedMaxHealth = state.player.maxHealth;
   state.heartContainer = null;
-  state.levelComplete = true;
+  advanceLevel(state);
 }
 
 export function updateCombat(state, dt, heldDirections) {
