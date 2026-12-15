@@ -11,6 +11,7 @@ This is a dependency-free browser ARPG built with HTML Canvas and native JavaScr
 - `src/input.js`: keyboard and touch pointer input.
 - `src/world.js`: scenery generation, arena bounds/camera helpers, and world-space drawing.
 - `src/hud.js`: status bar, minimap, and READY / GAME OVER / STAGE CLEAR overlays.
+- `src/pixelfont.js`: 3x5 bitmap font (`drawPixelText`, `measurePixelText`) for crisp in-game HUD text.
 - `src/enemy.js`: enemy configuration, creation, stage spawning, chase AI, and damage handling.
 - `src/combat.js`: player movement, fireball casting, and per-frame combat update.
 - `src/progression.js`: game state, stage start/reset, XP and leveling.

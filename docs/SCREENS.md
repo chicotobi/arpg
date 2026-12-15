@@ -10,7 +10,7 @@ moves between them, and which state each transition changes.
 | Screen | What is shown | World | Buttons / keys |
 |---|---|---|---|
 | **START** | Opaque menu, logo, stage name ("STAGE 3/7", "STAGE 8 - BOSS") | frozen | START / START NEXT LEVEL (Enter / Space), UPGRADE, MONSTER LIBRARY (L) |
-| **GAME** | Arena, HUD, minimap, boss bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc) |
+| **GAME** | Arena, top status bar (hearts, stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
 | **PAUSE** | Opaque menu, logo, deaths and monsters defeated | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L) |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
 | **UPGRADE** | Opaque screen with four fireball upgrades: RANGE, NUMBER, COOLDOWN, DAMAGE | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
@@ -23,8 +23,8 @@ the player can still move (not cast) until the heart is collected.
 Every non-gameplay screen fully obscures the arena. After advancing to another
 stage, the ready menu's primary action is **START NEXT LEVEL**. UPGRADE is
 available from the ready and pause menus; without skillpoints it shows the
-current ranks read-only. Unspent skillpoints are shown on the in-game PAUSE and
-menu UPGRADE buttons.
+current ranks read-only. Unspent skillpoints are shown as a badge on the in-game
+pause icon and on the menu UPGRADE button.
 
 ## Flow
 

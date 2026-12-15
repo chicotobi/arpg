@@ -89,7 +89,7 @@ function activateButton(action) {
 }
 
 function updateCanvasLabel() {
-  const actions = getCanvasButtons(state).map(({ label }) => label);
+  const actions = getCanvasButtons(state).map(({ label, ariaLabel }) => ariaLabel ?? label);
   const actionDescription = actions.length ? ` On-screen actions: ${actions.join(', ')}.` : '';
   const label = `Little Wizard.${actionDescription} Move with arrows or WASD; click or tap to cast. Touch movement controls are at the lower left. Press Enter to activate the main action, L for the monster library in menus, or Escape to pause or return.`;
   if (canvas.getAttribute('aria-label') !== label) canvas.setAttribute('aria-label', label);

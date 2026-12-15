@@ -4,6 +4,7 @@ import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrad
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
 import { drawCanvasButton, drawDirectionControls, getCanvasButtons } from './ui.js';
+import { drawPixelText } from './pixelfont.js';
 
 const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTER IV', 'MONSTER V', 'MONSTER VI', 'MONSTER VII', 'BOSS'];
 const LOGO = new Image();
@@ -17,11 +18,17 @@ function drawMinimap(ctx, state, world, ground) {
   const mapX = (worldX) => map.x + worldX * scaleX;
   const mapY = (worldY) => map.y + worldY * scaleY;
 
-  ctx.fillStyle = 'rgba(20, 35, 30, 0.88)';
+  // Same bevel as the canvas buttons: drop shadow, light top/left edge, dark bottom/right edge.
+  ctx.fillStyle = '#102b20';
+  ctx.fillRect(frame.x + 2, frame.y + 2, frame.width, frame.height);
+  ctx.fillStyle = 'rgba(20, 35, 30, 0.95)';
   ctx.fillRect(frame.x, frame.y, frame.width, frame.height);
-  ctx.strokeStyle = '#fff4d6';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.width - 1, frame.height - 1);
+  ctx.fillStyle = '#fff4d6';
+  ctx.fillRect(frame.x, frame.y, frame.width, 1);
+  ctx.fillRect(frame.x, frame.y, 1, frame.height);
+  ctx.fillStyle = '#102b20';
+  ctx.fillRect(frame.x + frame.width - 1, frame.y + 1, 1, frame.height - 1);
+  ctx.fillRect(frame.x + 1, frame.y + frame.height - 1, frame.width - 1, 1);
   ctx.fillStyle = ground.base;
   ctx.fillRect(map.x, map.y, map.width, map.height);
 
@@ -39,9 +46,18 @@ function drawMinimap(ctx, state, world, ground) {
     ctx.fillRect(mapX(stone.x) - 0.4, mapY(stone.y) - 0.4, 1, 1);
   }
 
-  ctx.fillStyle = '#f2c84b';
   for (const monster of state.monsters) {
-    ctx.fillRect(mapX(monster.x) - 1, mapY(monster.y) - 1, 2, 2);
+    const markerX = Math.round(mapX(monster.x));
+    const markerY = Math.round(mapY(monster.y));
+    if (monster.isBoss) {
+      ctx.fillStyle = '#102b20';
+      ctx.fillRect(markerX - 2, markerY - 2, 5, 5);
+      ctx.fillStyle = '#e95143';
+      ctx.fillRect(markerX - 1, markerY - 1, 3, 3);
+    } else {
+      ctx.fillStyle = '#f2c84b';
+      ctx.fillRect(markerX - 1, markerY - 1, 2, 2);
+    }
   }
 
   // The rectangle shows the portion of the arena currently visible in the main view.
@@ -55,17 +71,23 @@ function drawMinimap(ctx, state, world, ground) {
   );
 
   // Keep the wizard visible even when the map is scaled down to a few pixels.
-  ctx.fillStyle = '#203b86';
-  ctx.fillRect(mapX(state.player.x) - 1.5, mapY(state.player.y) - 1.5, 3, 3);
+  const playerX = Math.round(mapX(state.player.x));
+  const playerY = Math.round(mapY(state.player.y));
+  ctx.fillStyle = '#102b20';
+  ctx.fillRect(playerX - 2, playerY - 2, 5, 5);
+  ctx.fillStyle = '#4f7cf0';
+  ctx.fillRect(playerX - 1, playerY - 1, 3, 3);
   ctx.fillStyle = '#ffe45c';
-  ctx.fillRect(mapX(state.player.x) - 0.5, mapY(state.player.y) - 0.5, 1, 1);
+  ctx.fillRect(playerX, playerY, 1, 1);
 }
 
 // 7x6 pixel-art heart; each row is a bitmask of filled columns.
 const HEART_PIXELS = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
+const HUD_DARK = '#102b20';
+const HUD_LIGHT = '#fff4d6';
+const PANEL_HEIGHT = 14;
 
-function drawHeart(ctx, x, y, color) {
-  ctx.fillStyle = color;
+function drawHeartShape(ctx, x, y) {
   HEART_PIXELS.forEach((row, py) => {
     for (let px = 0; px < row.length; px++) {
       if (row[px] === '1') ctx.fillRect(x + px, y + py, 1, 1);
@@ -73,41 +95,77 @@ function drawHeart(ctx, x, y, color) {
   });
 }
 
+// Draws a 9x8 heart: dark 1px outline around the 7x6 shape, so it reads on any background.
+function drawHeart(ctx, x, y, filled) {
+  ctx.fillStyle = HUD_DARK;
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) drawHeartShape(ctx, x + dx, y + dy);
+  ctx.fillStyle = filled ? '#e95143' : '#593f3a';
+  drawHeartShape(ctx, x + 1, y + 1);
+  if (filled) {
+    ctx.fillStyle = '#ffb3a8';
+    ctx.fillRect(x + 2, y + 2, 1, 1);
+  }
+}
+
+// Bar with a 1px dark frame, a dark track and a fill with a lighter top row.
+function drawPixelBar(ctx, x, y, width, height, ratio, fill, highlight) {
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(x - 1, y - 1, width + 2, height + 2);
+  ctx.fillStyle = '#593f3a';
+  ctx.fillRect(x, y, width, height);
+  const filled = Math.round(width * Math.max(0, Math.min(1, ratio)));
+  if (filled > 0) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, filled, height);
+    ctx.fillStyle = highlight;
+    ctx.fillRect(x, y, filled, 1);
+  }
+}
+
 function drawStatus(ctx, state) {
-  ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 9px monospace'; ctx.textBaseline = 'top';
-  const stageLabel = state.stage === BOSS_STAGE ? 'STG 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
-  ctx.textAlign = 'left'; ctx.fillText(stageLabel, 10, 9);
-  const heartsX = 10 + ctx.measureText(stageLabel).width + 8;
+  // Opaque top strip separates the status from the world; bevel lines match the canvas buttons.
+  ctx.fillStyle = 'rgba(20, 35, 30, 0.9)';
+  ctx.fillRect(0, 0, VIEW_WIDTH, PANEL_HEIGHT);
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(0, PANEL_HEIGHT, VIEW_WIDTH, 1);
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(0, PANEL_HEIGHT + 1, VIEW_WIDTH, 1);
+
   const maxHealth = state.player.maxHealth ?? HEALTH_MAX;
   for (let i = 0; i < maxHealth; i++) {
-    drawHeart(ctx, heartsX + i * 8, 11, i < state.player.health ? '#e95143' : '#593f3a');
+    drawHeart(ctx, 4 + i * 9, 3, i < state.player.health);
   }
-  const xpNeeded = xpNeededForLevel(state.player.level);
-  const levelTxt = `LV ${state.player.level}/${MAX_PLAYER_LEVEL}`;
-  ctx.textAlign = 'right'; ctx.fillText(levelTxt, VIEW_WIDTH - 10, 9);
-  const levelLeft = VIEW_WIDTH - 10 - ctx.measureText(levelTxt).width - 6;
-  const xpBarWidth = 60;
-  const xpBarX = levelLeft - xpBarWidth;
-  const xpRatio = state.player.level >= MAX_PLAYER_LEVEL ? 1 : xpNeeded === Infinity ? 1 : Math.min(1, state.player.xp / xpNeeded);
-  ctx.fillStyle = '#593f3a';
-  ctx.fillRect(xpBarX, 11, xpBarWidth, 5);
-  ctx.fillStyle = '#ffe45c';
-  ctx.fillRect(xpBarX, 11, xpBarWidth * xpRatio, 5);
 
-  const boss = state.stage === BOSS_STAGE && state.monsters.find(monster => monster.isBoss);
+  const isBossStage = state.stage === BOSS_STAGE;
+  drawPixelText(ctx, isBossStage ? 'BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`, VIEW_WIDTH / 2, 5, {
+    color: isBossStage ? '#e95143' : HUD_LIGHT, align: 'center', shadow: HUD_DARK,
+  });
+
+  // Right side, leaving room for the pause icon (x=302) and its skillpoint badge.
+  const levelRight = 280;
+  const levelWidth = drawPixelText(ctx, `LV ${state.player.level}`, levelRight, 5, { color: HUD_LIGHT, align: 'right', shadow: HUD_DARK });
+  const xpNeeded = xpNeededForLevel(state.player.level);
+  const xpRatio = state.player.level >= MAX_PLAYER_LEVEL || xpNeeded === Infinity ? 1 : state.player.xp / xpNeeded;
+  const xpBarWidth = 48;
+  drawPixelBar(ctx, levelRight - levelWidth - 6 - xpBarWidth, 5, xpBarWidth, 4, xpRatio, '#ffe45c', HUD_LIGHT);
+
+  const boss = isBossStage && state.monsters.find(monster => monster.isBoss);
   if (boss) {
-    const bar = { x: 40, y: 23, width: 240, height: 8 };
-    ctx.fillStyle = '#183b2c';
-    ctx.fillRect(bar.x, bar.y, bar.width, bar.height);
-    ctx.strokeStyle = '#fff4d6';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bar.x + 0.5, bar.y + 0.5, bar.width - 1, bar.height - 1);
-    ctx.fillStyle = '#e95143';
-    ctx.fillRect(bar.x + 2, bar.y + 2, (bar.width - 4) * Math.max(0, boss.hp / boss.maxHp), bar.height - 4);
+    const bar = { x: 64, y: 22, width: 220, height: 4 };
+    // Dark plaque so the label and bar stay readable on the red boss-stage ground.
+    const plaque = { x: bar.x - 26, y: bar.y - 4, width: bar.width + 30, height: bar.height + 8 };
+    ctx.fillStyle = 'rgba(20, 35, 30, 0.9)';
+    ctx.fillRect(plaque.x, plaque.y, plaque.width, plaque.height);
+    ctx.fillStyle = HUD_DARK;
+    ctx.fillRect(plaque.x, plaque.y + plaque.height, plaque.width, 1);
+    drawPixelText(ctx, 'BOSS', bar.x - 5, bar.y - 1, { color: '#e95143', align: 'right', shadow: HUD_DARK });
+    drawPixelBar(ctx, bar.x, bar.y, bar.width, bar.height, boss.hp / boss.maxHp, '#e95143', '#ffb3a8');
   }
 }
 
 function drawOverlay(ctx, state) {
+  // Canvas text state leaks between frames (buttons draw with 'middle'); overlays below assume 'top'.
+  ctx.textBaseline = 'top';
   if (state.libraryOpen) {
     ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     ctx.textBaseline = 'top';
@@ -150,10 +208,9 @@ function drawOverlay(ctx, state) {
 
   const showingUpgrade = state.upgradeOpen;
   if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !showingUpgrade) {
-    ctx.fillStyle = 'rgba(20,35,30,.65)'; ctx.fillRect(VIEW_WIDTH / 2 - 75, VIEW_HEIGHT - 50, 150, 14);
-    ctx.fillStyle = '#fff4d6'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 47);
-    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(20, 35, 30, 0.9)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
+    ctx.fillStyle = HUD_DARK; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 37, 124, 1);
+    drawPixelText(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46, { color: HUD_LIGHT, align: 'center', shadow: HUD_DARK });
   }
 
   if (state.defeated || state.levelComplete) {
