@@ -80,11 +80,10 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
   startStage(state);
 }
 
+// Called when the heart container is collected: go straight to the next stage's ready menu.
 export function advanceLevel(state) {
-  if (!state.levelComplete || state.defeated) return false;
-  if (state.stage >= MAX_STAGE) return false;
+  if (state.defeated || state.stage >= MAX_STAGE) return false;
   state.stage++;
-  state.levelComplete = false;
   state.nextLevelReady = true;
   startStage(state);
   return true;

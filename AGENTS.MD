@@ -10,14 +10,14 @@ This is a dependency-free browser ARPG built with HTML Canvas and native JavaScr
 - `src/renderers.js`: Canvas drawing helpers for the wizard, monsters, fireballs, and scenery.
 - `src/input.js`: keyboard and touch pointer input.
 - `src/world.js`: scenery generation, arena bounds/camera helpers, and world-space drawing.
-- `src/hud.js`: status bar, minimap, and READY / GAME OVER / STAGE CLEAR overlays.
-- `src/pixelfont.js`: 3x5 bitmap font (`drawPixelText`, `measurePixelText`) for crisp in-game HUD text.
+- `src/hud.js`: status bar, minimap, and START / PAUSE / LIBRARY / UPGRADE / GAME OVER / VICTORY overlays, all text in the pixel font.
+- `src/pixelfont.js`: 3x5 bitmap font (`drawPixelText`, `measurePixelText`) used for all canvas text; never use `ctx.fillText`.
 - `src/enemy.js`: enemy configuration, creation, stage spawning, chase AI, and damage handling.
 - `src/combat.js`: player movement, fireball casting, and per-frame combat update.
 - `src/progression.js`: game state, stage start/reset, XP and leveling.
 - `src/upgrades.js`: level-up fireball upgrades (range, number, cooldown, damage; max 3 each) and the choice overlay layout.
 - `src/game.js`: DOM wiring, input callbacks, and the main loop.
-- `docs/SCREENS.md`: screens (start, game, pause, library, upgrade, stage clear / game over / victory), the transitions between them as Mermaid diagrams, and the state each transition changes. Keep it in sync when changing the screen flow.
+- `docs/SCREENS.md`: screens (start, game, pause, library, upgrade, game over / victory), the transitions between them as Mermaid diagrams, and the state each transition changes. Keep it in sync when changing the screen flow.
 
 ## Development guidelines
 
