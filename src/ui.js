@@ -83,7 +83,7 @@ export function drawCanvasButton(ctx, button) {
   const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
 
   // Chunky drop shadow, 2px dark outline, then the body with a glossy top and shaded bottom.
-  ctx.fillStyle = 'rgba(8, 20, 15, 0.6)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
   roundedRect(ctx, x + 1, y + 3, w, h);
   ctx.fillStyle = HUD_DARK;
   roundedRect(ctx, x, y, w, h);
@@ -129,7 +129,7 @@ const badgeWidth = (count) => Math.max(16, measurePixelText(String(count), 2) + 
 function drawBadge(ctx, count, left, top) {
   const width = badgeWidth(count);
   const height = 16;
-  ctx.fillStyle = 'rgba(8, 20, 15, 0.6)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
   roundedRect(ctx, left + 1, top + 2, width, height);
   ctx.fillStyle = HUD_DARK;
   roundedRect(ctx, left, top, width, height);
@@ -163,18 +163,18 @@ export function drawDirectionControls(ctx, heldDirections) {
   ];
 
   // Drop shadow, dark outline, then the body: drawn as two overlapping bars so the cross stays one shape.
-  ctx.fillStyle = 'rgba(16, 43, 32, 0.55)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
   for (const r of crossRects(1, 2, 2)) ctx.fillRect(...r);
   ctx.fillStyle = HUD_DARK;
   for (const r of crossRects(1)) ctx.fillRect(...r);
-  ctx.fillStyle = 'rgba(23, 60, 45, 0.92)';
+  ctx.fillStyle = 'rgba(28, 28, 28, 0.9)';
   for (const r of crossRects(0)) ctx.fillRect(...r);
 
   for (const control of DIRECTION_CONTROLS) {
     const pressed = heldDirections.has(control.direction);
     const { x, y, width: w, height: h } = control;
     if (pressed) {
-      ctx.fillStyle = '#2f6b4f';
+      ctx.fillStyle = '#444444';
       ctx.fillRect(x, y, w, h);
     }
     // Bevel only on the outer edges of each arm: light top/left, dark bottom/right (swapped when held).
@@ -199,7 +199,7 @@ export function drawDirectionControls(ctx, heldDirections) {
   // Recessed hub in the middle of the cross.
   ctx.fillStyle = HUD_DARK;
   ctx.fillRect(DPAD.cx - 3, DPAD.cy - 3, 6, 6);
-  ctx.fillStyle = '#0c2018';
+  ctx.fillStyle = '#000000';
   ctx.fillRect(DPAD.cx - 2, DPAD.cy - 2, 4, 4);
   ctx.fillStyle = 'rgba(255, 244, 214, 0.35)';
   ctx.fillRect(DPAD.cx - 2, DPAD.cy + 2, 4, 1);

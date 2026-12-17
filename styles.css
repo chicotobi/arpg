@@ -3,7 +3,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body {
   height: 100vh;
   height: 100dvh;
-  background: #183b2c;
+  background: #000000;
   color: #fff4d6;
   font-family: system-ui, sans-serif;
   touch-action: none;

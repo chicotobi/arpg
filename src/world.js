@@ -53,7 +53,7 @@ function drawHorizontalWall(ctx, worldY, cameraX, cameraY, ground) {
   ctx.fillRect(-cameraX, screenY, WORLD_WIDTH, 10);
 
   // Two staggered courses of chunky stone blocks make the world edge read as a wall.
-  ctx.strokeStyle = 'rgba(20, 35, 30, 0.65)';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
   ctx.lineWidth = 1;
   for (let course = 0; course < 2; course++) {
     const offset = course * 6;
@@ -70,7 +70,7 @@ function drawVerticalWall(ctx, worldX, cameraX, cameraY, ground) {
   ctx.fillStyle = ground.border;
   ctx.fillRect(screenX, -cameraY, 10, WORLD_HEIGHT);
 
-  ctx.strokeStyle = 'rgba(20, 35, 30, 0.65)';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
   ctx.lineWidth = 1;
   for (let course = 0; course < 2; course++) {
     const offset = course * 6;

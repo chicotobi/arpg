@@ -54,17 +54,17 @@ function drawMinimap(ctx, state, world, ground) {
   const { x, y, width: w, height: h } = frame;
 
   // Frame: drop shadow, dark outline with notched corners, panel, light top/left and dark bottom/right bevel.
-  ctx.fillStyle = 'rgba(16, 43, 32, 0.55)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
   ctx.fillRect(x + 2, y + 2, w, h);
   ctx.fillStyle = HUD_DARK;
   ctx.fillRect(x + 1, y, w - 2, h);
   ctx.fillRect(x, y + 1, w, h - 2);
-  ctx.fillStyle = '#173c2d';
+  ctx.fillStyle = '#1c1c1c';
   ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
   ctx.fillStyle = HUD_LIGHT;
   ctx.fillRect(x + 2, y + 1, w - 4, 1);
   ctx.fillRect(x + 1, y + 2, 1, h - 4);
-  ctx.fillStyle = '#0c2018';
+  ctx.fillStyle = '#000000';
   ctx.fillRect(x + 2, y + h - 2, w - 4, 1);
   ctx.fillRect(x + w - 2, y + 2, 1, h - 4);
   // Inner dark line separates the map from the bevel.
@@ -165,7 +165,7 @@ function drawPixelBar(ctx, x, y, width, height, ratio, fill, highlight) {
 
 function drawStatus(ctx, state) {
   // Opaque top strip separates the status from the world; bevel lines match the canvas buttons.
-  ctx.fillStyle = 'rgba(20, 35, 30, 0.9)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
   ctx.fillRect(0, 0, VIEW_WIDTH, PANEL_HEIGHT);
   ctx.fillStyle = HUD_LIGHT;
   ctx.fillRect(0, PANEL_HEIGHT, VIEW_WIDTH, 1);
@@ -195,7 +195,7 @@ function drawStatus(ctx, state) {
     const bar = { x: 64, y: 22, width: 220, height: 4 };
     // Dark plaque so the label and bar stay readable on the red boss-stage ground.
     const plaque = { x: bar.x - 26, y: bar.y - 4, width: bar.width + 30, height: bar.height + 8 };
-    ctx.fillStyle = 'rgba(20, 35, 30, 0.9)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
     ctx.fillRect(plaque.x, plaque.y, plaque.width, plaque.height);
     ctx.fillStyle = HUD_DARK;
     ctx.fillRect(plaque.x, plaque.y + plaque.height, plaque.width, 1);
@@ -209,7 +209,7 @@ const text = (ctx, value, x, y, color = HUD_LIGHT, { align = 'center', scale = 1
 
 function drawOverlay(ctx, state) {
   if (state.libraryOpen) {
-    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, 'MONSTER LIBRARY', VIEW_WIDTH / 2, 8, '#ffe45c', { scale: 2 });
     text(ctx, 'DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 24);
 
@@ -219,13 +219,13 @@ function drawOverlay(ctx, state) {
       const y = index < 4 ? 61 : 122;
       const discovered = state.discoveredMonsters.has(level);
       drawMonster(ctx, { x, y, level, isBoss: level === BOSS_STAGE, silhouette: !discovered });
-      text(ctx, discovered ? name : '???', x, y + 16, discovered ? HUD_LIGHT : '#8b9690');
+      text(ctx, discovered ? name : '???', x, y + 16, discovered ? HUD_LIGHT : '#8a8a8a');
     });
     return;
   }
 
   if (state.ready || state.paused) {
-    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     if (LOGO.complete && LOGO.naturalWidth > 0) {
       ctx.drawImage(LOGO, 8, 12, 144, 108);
     } else {
@@ -241,25 +241,25 @@ function drawOverlay(ctx, state) {
     } else {
       text(ctx, stats, 80, 140);
     }
-    text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8b9690');
+    text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
   if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !state.upgradeOpen) {
-    ctx.fillStyle = 'rgba(20, 35, 30, 0.9)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.88)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
     ctx.fillStyle = HUD_DARK; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 37, 124, 1);
     text(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46);
   }
 
   // levelComplete is only set after the boss, so it always means victory.
   if (state.defeated || state.levelComplete) {
-    ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
     text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
   }
 }
 
 function drawUpgradeChoice(ctx, state) {
-  ctx.fillStyle = '#14231e'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   const readOnly = state.skillPoints === 0;
   text(ctx, readOnly ? 'UPGRADES' : 'SKILLPOINTS', VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
   const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
