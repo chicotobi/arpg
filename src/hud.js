@@ -182,8 +182,8 @@ function drawStatus(ctx, state) {
     color: isBossStage ? '#e95143' : HUD_LIGHT, align: 'center', shadow: HUD_DARK,
   });
 
-  // Right side, leaving room for the pause icon (x=302) and its skillpoint badge.
-  const levelRight = 280;
+  // Right side, leaving room for the pause icon (x=294) and its skillpoint badge to its left.
+  const levelRight = 266;
   const levelWidth = drawPixelText(ctx, `LV ${state.player.level}`, levelRight, 5, { color: HUD_LIGHT, align: 'right', shadow: HUD_DARK });
   const xpNeeded = xpNeededForLevel(state.player.level);
   const xpRatio = state.player.level >= MAX_PLAYER_LEVEL || xpNeeded === Infinity ? 1 : state.player.xp / xpNeeded;

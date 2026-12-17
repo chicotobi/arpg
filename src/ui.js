@@ -1,7 +1,15 @@
 import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 
-const BUTTON_HEIGHT = 22;
+const BUTTON_HEIGHT = 26;
+const LABEL_SCALE = 2;
+
+// Cartoon button colours: body, highlight band, top glint row, bottom shade band.
+const BUTTON_COLORS = {
+  green: { body: '#4fb848', light: '#8ee07a', glint: '#c9f5a8', shade: '#2f8a3a' },
+  orange: { body: '#f2a531', light: '#ffd35c', glint: '#fff0a8', shade: '#c46a1f' },
+  blue: { body: '#4a7fe0', light: '#7fb0ff', glint: '#c4dcff', shade: '#2f52a8' },
+};
 // One plus-shaped touch pad; the four arm rects are both the drawing and the hit areas.
 const DPAD = { cx: 34, cy: 146, arm: 20 };
 const half = DPAD.arm / 2;
@@ -12,41 +20,38 @@ const DIRECTION_CONTROLS = [
   { direction: 'down', x: DPAD.cx - half, y: DPAD.cy + half },
 ].map(control => ({ ...control, width: DPAD.arm, height: DPAD.arm }));
 
-function centeredButton(label, action, y) {
-  const width = Math.max(56, measurePixelText(label) + 20);
-  return { label, action, x: Math.floor((VIEW_WIDTH - width) / 2), y, width, height: BUTTON_HEIGHT };
+function centeredButton(label, action, y, color = 'green') {
+  const width = Math.max(64, measurePixelText(label, LABEL_SCALE) + 24);
+  return { label, action, color, x: Math.floor((VIEW_WIDTH - width) / 2), y, width, height: BUTTON_HEIGHT };
 }
 
 export function getCanvasButtons(state) {
   if (state.libraryOpen) return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
-  if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', x: 4, y: 4, width: 44, height: 18 }];
+  if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
   if (state.defeated) return [centeredButton('PLAY AGAIN', 'action', 112)];
   // levelComplete is only set when the boss is defeated (victory).
   if (state.levelComplete) {
-    return [centeredButton('RESTART GAME', 'action', 104), centeredButton('MONSTER LIBRARY', 'library', 138)];
+    return [centeredButton('RESTART GAME', 'action', 100), centeredButton('MONSTER LIBRARY', 'library', 136, 'blue')];
   }
   if (state.ready || state.paused) {
-    const menuX = VIEW_WIDTH - 136;
-    const menuWidth = 128;
-    const menuY = 44;
-    const menuGap = 9;
+    // Right of the logo (which ends at x=152); wide enough for 'START NEXT LEVEL' at 2x.
+    const menu = { x: 162, width: 150, y: 34, gap: 10 };
+    const item = (label, action, index, color) => ({
+      ...centeredButton(label, action, menu.y + (BUTTON_HEIGHT + menu.gap) * index, color),
+      x: menu.x, width: menu.width,
+    });
     return [
-      {
-        ...centeredButton(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', menuY),
-        x: menuX, width: menuWidth,
-      },
-      {
-        ...centeredButton('UPGRADE', 'upgrade', menuY + BUTTON_HEIGHT + menuGap),
-        x: menuX, width: menuWidth,
-        badgeCount: state.skillPoints,
-      },
-      { ...centeredButton('MONSTER LIBRARY', 'library', menuY + (BUTTON_HEIGHT + menuGap) * 2), x: menuX, width: menuWidth },
+      item(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', 0, 'green'),
+      { ...item('UPGRADE', 'upgrade', 1, 'orange'), badgeCount: state.skillPoints },
+      item('MONSTER LIBRARY', 'library', 2, 'blue'),
     ];
   }
-  // Small icon at the right end of the top status bar keeps the play area clear.
+  // Pause icon in the top-right corner, hanging below the status bar. The hit area runs
+  // into the canvas corner because the screen edge makes small targets hard to touch.
   return [{
-    label: '||', ariaLabel: 'PAUSE', icon: 'pause', action: 'pause',
-    x: 302, y: 1, width: 16, height: 11, compact: true,
+    label: '||', ariaLabel: 'PAUSE', icon: 'pause', action: 'pause', color: 'blue',
+    x: 294, y: 1, width: 24, height: 20, compact: true,
+    hit: { x: 284, y: 0, width: VIEW_WIDTH - 284, height: 30 },
     badgeCount: state.skillPoints,
   }];
 }
@@ -58,52 +63,83 @@ export function getDirectionControlAt(x, y) {
   )?.direction;
 }
 
-export function drawCanvasButton(ctx, button, pressed = false) {
-  const { x, y, width, height } = button;
-  const inset = pressed ? 1 : 0;
+// Rect with 2px rounded (notched) corners.
+function roundedRect(ctx, x, y, width, height) {
+  ctx.fillRect(x + 2, y, width - 4, height);
+  ctx.fillRect(x + 1, y + 1, width - 2, height - 2);
+  ctx.fillRect(x, y + 2, width, height - 4);
+}
 
+// Text with a 1px dark outline on all sides, so it pops off the coloured body.
+function outlinedText(ctx, text, x, y, scale) {
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) {
+    drawPixelText(ctx, text, x + dx, y + dy, { color: HUD_DARK, align: 'center', scale });
+  }
+  drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
+}
+
+export function drawCanvasButton(ctx, button) {
+  const { x, y, width: w, height: h } = button;
+  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
+
+  // Chunky drop shadow, 2px dark outline, then the body with a glossy top and shaded bottom.
+  ctx.fillStyle = 'rgba(8, 20, 15, 0.6)';
+  roundedRect(ctx, x + 1, y + 3, w, h);
   ctx.fillStyle = HUD_DARK;
-  ctx.fillRect(x + 2, y + 2, width, height);
-  ctx.fillStyle = '#173c2d';
-  ctx.fillRect(x, y, width, height);
-  ctx.fillStyle = HUD_LIGHT;
-  ctx.fillRect(x, y, width, 1);
-  ctx.fillRect(x, y, 1, height);
-  ctx.fillStyle = HUD_DARK;
-  ctx.fillRect(x + width - 1, y + 1, 1, height - 1);
-  ctx.fillRect(x + 1, y + height - 1, width - 1, 1);
-  const color = pressed ? '#ffe45c' : HUD_LIGHT;
+  roundedRect(ctx, x, y, w, h);
+  ctx.fillStyle = colors.body;
+  roundedRect(ctx, x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = colors.shade;
+  ctx.fillRect(x + 2, y + h - 6, w - 4, 3);
+  ctx.fillRect(x + 3, y + h - 3, w - 6, 1);
+  ctx.fillStyle = colors.light;
+  ctx.fillRect(x + 3, y + 2, w - 6, 1);
+  ctx.fillRect(x + 2, y + 3, w - 4, 2);
+  ctx.fillStyle = colors.glint;
+  ctx.fillRect(x + 4, y + 3, 4, 1);
+  ctx.fillRect(x + 4, y + 4, 1, 1);
+
+  // Content is centred in the body above the shade band.
+  const centerY = y + Math.floor((h - 3) / 2);
   if (button.icon === 'pause') {
-    // Two crisp 2x6 bars instead of '||' text.
-    const top = y + Math.floor((height - 6) / 2) + inset;
-    const left = x + Math.floor(width / 2) - 3 + inset;
-    ctx.fillStyle = color;
-    ctx.fillRect(left, top, 2, 6);
-    ctx.fillRect(left + 4, top, 2, 6);
+    const top = centerY - 4;
+    const left = x + Math.floor(w / 2) - 4;
+    ctx.fillStyle = HUD_DARK;
+    ctx.fillRect(left - 1, top - 1, 4, 10);
+    ctx.fillRect(left + 4, top - 1, 4, 10);
+    ctx.fillStyle = HUD_LIGHT;
+    ctx.fillRect(left, top, 2, 8);
+    ctx.fillRect(left + 5, top, 2, 8);
   } else {
-    drawPixelText(ctx, button.label, x + width / 2 + inset, y + Math.floor((height - 5) / 2) + inset, {
-      color, align: 'center', shadow: HUD_DARK,
-    });
+    const scale = h >= 20 ? LABEL_SCALE : 1;
+    outlinedText(ctx, button.label, x + w / 2, centerY - Math.floor(5 * scale / 2) + 1, scale);
   }
 
   if (button.badgeCount > 0) {
-    // Compact buttons sit at the canvas edge, so their badge goes to the left of the button.
-    if (button.compact) drawCompactBadge(ctx, button.badgeCount, x - 2, y + 1);
-    else drawCompactBadge(ctx, button.badgeCount, x + width + 3, y - 3);
+    // The pause icon sits in the canvas corner, so its badge goes to the left;
+    // menu buttons get the badge stuck on their top-right corner.
+    if (button.compact) drawBadge(ctx, button.badgeCount, x - 2 - badgeWidth(button.badgeCount), y + 2);
+    else drawBadge(ctx, button.badgeCount, x + w - badgeWidth(button.badgeCount) + 6, y - 7);
   }
 }
 
-// Pixel badge right-aligned at `right`, for compact buttons where the round badge would leave the canvas.
-function drawCompactBadge(ctx, count, right, top) {
-  const text = String(count);
-  const width = measurePixelText(text) + 4;
-  const left = right - width;
-  ctx.fillStyle = '#fff4d6';
-  ctx.fillRect(left + 1, top, width - 2, 9);
-  ctx.fillRect(left, top + 1, width, 7);
+const badgeWidth = (count) => Math.max(16, measurePixelText(String(count), 2) + 8);
+
+// Red pill with a dark outline and a 2x count, sized to stay readable on touch screens.
+function drawBadge(ctx, count, left, top) {
+  const width = badgeWidth(count);
+  const height = 16;
+  ctx.fillStyle = 'rgba(8, 20, 15, 0.6)';
+  roundedRect(ctx, left + 1, top + 2, width, height);
+  ctx.fillStyle = HUD_DARK;
+  roundedRect(ctx, left, top, width, height);
   ctx.fillStyle = '#e95143';
-  ctx.fillRect(left + 1, top + 1, width - 2, 7);
-  drawPixelText(ctx, text, left + 2, top + 2, { color: '#fff4d6' });
+  roundedRect(ctx, left + 1, top + 1, width - 2, height - 2);
+  ctx.fillStyle = '#ff9b8d';
+  ctx.fillRect(left + 3, top + 2, width - 6, 1);
+  ctx.fillStyle = '#b8352b';
+  ctx.fillRect(left + 3, top + height - 3, width - 6, 1);
+  drawPixelText(ctx, String(count), left + width / 2, top + 3, { color: HUD_LIGHT, align: 'center', scale: 2, shadow: HUD_DARK });
 }
 
 // Filled pixel triangle pointing in `direction`, centred on (cx, cy): 7 wide, 4 deep.

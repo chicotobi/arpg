@@ -17,9 +17,11 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     const bounds = canvas.getBoundingClientRect();
     const screenX = (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width;
     const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
-    const button = getCanvasButtons(getState()).find(({ x, y, width, height }) =>
-      screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height,
-    );
+    // Buttons may declare a larger `hit` area than they draw (e.g. the pause icon at the edge).
+    const button = getCanvasButtons(getState()).find(candidate => {
+      const { x, y, width, height } = candidate.hit ?? candidate;
+      return screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height;
+    });
     if (button) {
       onButton(button.action);
       return;

@@ -6,6 +6,6 @@ export const HEALTH_MAX = 3;
 export const PLAYER_SPEED = 72;
 export const FIREBALL_SPEED = 145;
 export const BOSS_STAGE = 8;
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.3.2';
 export const HUD_DARK = '#102b20';
 export const HUD_LIGHT = '#fff4d6';
