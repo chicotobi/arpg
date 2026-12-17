@@ -9,9 +9,9 @@ moves between them, and which state each transition changes.
 
 | Screen | What is shown | World | Buttons / keys |
 |---|---|---|---|
-| **START** | Opaque menu, logo, stage name ("STAGE 3/7", "STAGE 8 - BOSS"); after clearing a stage instead "STAGE N CLEAR" plus deaths and monsters defeated | frozen | START / START NEXT LEVEL (Enter / Space), UPGRADE, MONSTER LIBRARY (L) |
+| **START** | Opaque menu, logo; once a run has started, a caption under the START button with the stage ("STAGE 3/7", "BOSS STAGE"), monsters defeated and deaths; after clearing a stage also "STAGE N CLEAR!" under the logo | frozen | START / START NEXT LEVEL (Enter / Space), UPGRADE, MONSTER LIBRARY (L); RESTART GAME once a run has started |
 | **GAME** | Arena, top status bar (hearts, stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
-| **PAUSE** | Opaque menu, logo, deaths and monsters defeated | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L) |
+| **PAUSE** | Opaque menu, logo, caption under RESUME with stage, monsters defeated and deaths | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
 | **UPGRADE** | Opaque screen with four fireball upgrades: RANGE, NUMBER, COOLDOWN, DAMAGE | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
 | **GAME OVER** | Opaque screen, "GAME OVER", deaths, monsters defeated | frozen | PLAY AGAIN |
@@ -24,7 +24,11 @@ screen. All screen text uses the 3x5 pixel font (`src/pixelfont.js`).
 Every non-gameplay screen fully obscures the arena. After advancing to another
 stage, the ready menu's primary action is **START NEXT LEVEL**. UPGRADE is
 available from the ready and pause menus; without skillpoints it shows the
-current ranks read-only. Unspent skillpoints are shown as a badge on the in-game
+current ranks read-only. Before the first START of a run (page load, after a
+new run) the menu shows neither the run caption nor RESTART GAME, since there
+is nothing to report or restart yet; `runStarted` tracks this. The red RESTART
+GAME button at the bottom of the menu starts a new run at stage 1 and goes
+straight into GAME. Unspent skillpoints are shown as a badge on the in-game
 pause icon and on the menu UPGRADE button.
 
 ## Flow
@@ -39,6 +43,8 @@ stateDiagram-v2
     Start --> Game: START
     Game --> Pause: Esc / PAUSE
     Pause --> Game: RESUME / Esc
+    Pause --> Game: RESTART GAME (stage 1, new run)
+    Start --> Game: RESTART GAME (once a run has started)
 
     Game --> Game: level up (skillpoint earned)
     Upgrade --> Upgrade: spend skillpoint
@@ -74,13 +80,14 @@ stateDiagram-v2
 | From | Event | To | State changes |
 |---|---|---|---|
 | — | page load | START (stage 1) | `resetRun(state, 1)` — new run, see below |
-| START | START | GAME | input cleared |
+| START | START | GAME | `runStarted = true`, input cleared |
 | START | START NEXT LEVEL | GAME | `ready = false`, `nextLevelReady = false`, input cleared |
 | START / PAUSE / VICTORY | L | LIBRARY | `libraryOpen = true` |
 | LIBRARY | BACK | previous screen | `libraryOpen = false` |
 | GAME | Esc / PAUSE | PAUSE | `paused = true` |
 | PAUSE / START | UPGRADE | UPGRADE | `upgradeOpen = true`; skillpoints can be spent, otherwise view-only |
 | PAUSE | RESUME | GAME | `paused = false`, input cleared; skillpoints remain available |
+| PAUSE / START (run started) | RESTART GAME | GAME (stage 1) | `resetRun(state, 1)` — new run, then as START (`ready = paused = false`, `runStarted = true`) |
 | UPGRADE | BACK / Esc | PAUSE / START | `upgradeOpen = false`; skillpoints are preserved |
 | GAME | monster killed | GAME | `score++`, `discoveredMonsters.add(level)`, XP gained |
 | GAME | XP reaches the next level | GAME | `player.level++`, `player.xp -= needed`, `skillPoints++`, `savedLevel`, `savedXp` |
@@ -94,13 +101,14 @@ stateDiagram-v2
 
 ### New run vs. retry
 
-| | New run (page load, RESTART GAME) | Retry (PLAY AGAIN) |
+| | New run (page load, RESTART GAME on menu or victory) | Retry (PLAY AGAIN) |
 |---|---|---|
 | Stage | 1 | same stage |
 | Level, XP, upgrades, max hearts | reset | kept |
 | Skillpoints | reset | kept |
 | Score (monsters), deaths | reset | kept |
 | Monster library | reset | kept |
+| `runStarted` (menu caption, RESTART GAME) | cleared | kept |
 | Health | full | full |
 
 ## State by lifetime
@@ -110,7 +118,7 @@ stateDiagram-v2
 | Frame | `lastTime`, `cameraX/Y`, held directions (input) | every frame / `input.clear()` |
 | Stage | `monsters`, `fireballs`, `enemyFireballs`, `fireballCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
 | Attempt | `player.health`, `defeated`, `levelComplete` | `resetRun()` |
-| Run | `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `skillPoints`, `score`, `deaths`, `discoveredMonsters` | `resetRun()` without `keepProgress` |
+| Run | `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `skillPoints`, `score`, `deaths`, `discoveredMonsters`, `runStarted` | `resetRun()` without `keepProgress` |
 
 ## Screen flags
 

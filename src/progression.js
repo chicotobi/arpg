@@ -39,6 +39,8 @@ export function createGameState() {
     savedMaxHealth: HEALTH_MAX,
     savedUpgrades: createUpgrades(),
     skillPoints: 0,
+    // Set by the first START of a run; a new run clears it. Gates the menu caption and RESTART GAME.
+    runStarted: false,
   };
 }
 
@@ -70,6 +72,7 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.score = 0;
     state.deaths = 0;
     state.discoveredMonsters = new Set();
+    state.runStarted = false;
   }
   const maxHealth = state.savedMaxHealth;
   state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };

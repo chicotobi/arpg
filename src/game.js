@@ -60,6 +60,7 @@ function activateButton(action) {
     state.ready = false;
     state.paused = false;
     state.nextLevelReady = false;
+    state.runStarted = true;
     state.upgradeOpen = false;
     state.libraryOpen = false;
     input.clear();
@@ -72,6 +73,11 @@ function activateButton(action) {
     if (state.ready || state.paused || finalVictory) state.libraryOpen = true;
   } else if (action === 'back') {
     state.libraryOpen = false;
+  } else if (action === 'restart') {
+    // New run from stage 1, straight into the game.
+    if (!state.runStarted || !(state.ready || state.paused)) return;
+    reset(1);
+    activateButton('resume');
   } else if (action === 'pause') {
     togglePause();
   } else if (action === 'action') {

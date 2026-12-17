@@ -3,7 +3,7 @@ import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
 import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
-import { drawCanvasButton, drawDirectionControls, getCanvasButtons } from './ui.js';
+import { MENU, drawCanvasButton, drawDirectionControls, getCanvasButtons, menuCaptionY } from './ui.js';
 import { drawPixelText } from './pixelfont.js';
 
 const MONSTER_LIBRARY_NAMES = ['MONSTER I', 'MONSTER II', 'MONSTER III', 'MONSTER IV', 'MONSTER V', 'MONSTER VI', 'MONSTER VII', 'BOSS'];
@@ -231,15 +231,12 @@ function drawOverlay(ctx, state) {
     } else {
       text(ctx, state.ready ? 'READY' : 'PAUSED', 80, 58, '#ffe45c', { scale: 3 });
     }
-    const stats = `DEATHS ${state.deaths} • MONSTERS ${state.score}`;
-    if (state.ready && state.nextLevelReady) {
-      // Between stages this menu is the only screen: say what was cleared, then the run stats.
-      text(ctx, `STAGE ${state.stage - 1} CLEAR`, 80, 132, '#ffe45c');
-      text(ctx, stats, 80, 144);
-    } else if (state.ready) {
-      text(ctx, state.stage === BOSS_STAGE ? 'STAGE 8 - BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`, 80, 140);
-    } else {
-      text(ctx, stats, 80, 140);
+    // Between stages, celebrate the cleared stage under the logo.
+    if (state.ready && state.nextLevelReady) text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 136, '#ffe45c');
+    // Run caption under the START / RESUME button; nothing to report before a run has started.
+    if (state.runStarted) {
+      const stage = state.stage === BOSS_STAGE ? 'BOSS STAGE' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
+      text(ctx, `${stage} • MONSTERS ${state.score} • DEATHS ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
     }
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }

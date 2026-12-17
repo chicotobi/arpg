@@ -9,7 +9,14 @@ const BUTTON_COLORS = {
   green: { body: '#4fb848', light: '#8ee07a', glint: '#c9f5a8', shade: '#2f8a3a' },
   orange: { body: '#f2a531', light: '#ffd35c', glint: '#fff0a8', shade: '#c46a1f' },
   blue: { body: '#4a7fe0', light: '#7fb0ff', glint: '#c4dcff', shade: '#2f52a8' },
+  red: { body: '#e04a3c', light: '#ff8a76', glint: '#ffc9bd', shade: '#a82c22' },
 };
+
+// Start / pause menu column right of the logo (which ends at x=152); wide enough for
+// 'START NEXT LEVEL' at 2x. Between the first two buttons sits the run caption.
+// The caption sits just below the first button's shadow, clear of the UPGRADE badge (which pokes 7px up).
+export const MENU = { x: 162, width: 150, y: 20, captionGap: 20, gap: 10, restartY: 148 };
+export const menuCaptionY = () => MENU.y + BUTTON_HEIGHT + 5;
 // One plus-shaped touch pad; the four arm rects are both the drawing and the hit areas.
 const DPAD = { cx: 34, cy: 146, arm: 20 };
 const half = DPAD.arm / 2;
@@ -34,17 +41,16 @@ export function getCanvasButtons(state) {
     return [centeredButton('RESTART GAME', 'action', 100), centeredButton('MONSTER LIBRARY', 'library', 136, 'blue')];
   }
   if (state.ready || state.paused) {
-    // Right of the logo (which ends at x=152); wide enough for 'START NEXT LEVEL' at 2x.
-    const menu = { x: 162, width: 150, y: 34, gap: 10 };
-    const item = (label, action, index, color) => ({
-      ...centeredButton(label, action, menu.y + (BUTTON_HEIGHT + menu.gap) * index, color),
-      x: menu.x, width: menu.width,
-    });
-    return [
-      item(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', 0, 'green'),
-      { ...item('UPGRADE', 'upgrade', 1, 'orange'), badgeCount: state.skillPoints },
-      item('MONSTER LIBRARY', 'library', 2, 'blue'),
+    const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
+    const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
+    const buttons = [
+      item(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', MENU.y, 'green'),
+      { ...item('UPGRADE', 'upgrade', upgradeY, 'orange'), badgeCount: state.skillPoints },
+      item('MONSTER LIBRARY', 'library', upgradeY + BUTTON_HEIGHT + MENU.gap, 'blue'),
     ];
+    // Only once a run is under way is there anything to restart.
+    if (state.runStarted) buttons.push(item('RESTART GAME', 'restart', MENU.restartY, 'red'));
+    return buttons;
   }
   // Pause icon in the top-right corner, hanging below the status bar. The hit area runs
   // into the canvas corner because the screen edge makes small targets hard to touch.
