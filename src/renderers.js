@@ -9,30 +9,32 @@ export function drawWizard(ctx, wizard) {
   ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
 }
 
+// Draws a rect of a sprite designed at size 1, scaled by a non-integer size, on whole pixels
+// (ctx.scale would put the edges between pixels and blend them).
+function scaledRect(ctx, x, y, size, rx, ry, w, h) {
+  const left = Math.round(x + rx * size);
+  const top = Math.round(y + ry * size);
+  ctx.fillRect(left, top, Math.round(x + (rx + w) * size) - left, Math.round(y + (ry + h) * size) - top);
+}
+
 export function drawTree(ctx, tree) {
   const { x, y, size } = tree;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size, size);
-  ctx.fillStyle = '#39743a'; ctx.fillRect(-8, 8, 16, 3);
-  ctx.fillStyle = '#5b3827'; ctx.fillRect(-3, 0, 6, 12);
-  ctx.fillStyle = '#75482d'; ctx.fillRect(-1, 2, 2, 8);
-  ctx.fillStyle = '#1f6538'; ctx.fillRect(-10, -5, 20, 12);
-  ctx.fillStyle = '#2c8545'; ctx.fillRect(-8, -10, 16, 12);
-  ctx.fillStyle = '#48a951'; ctx.fillRect(-4, -13, 9, 8);
-  ctx.restore();
+  const rect = (rx, ry, w, h) => scaledRect(ctx, x, y, size, rx, ry, w, h);
+  ctx.fillStyle = '#39743a'; rect(-8, 8, 16, 3);
+  ctx.fillStyle = '#5b3827'; rect(-3, 0, 6, 12);
+  ctx.fillStyle = '#75482d'; rect(-1, 2, 2, 8);
+  ctx.fillStyle = '#1f6538'; rect(-10, -5, 20, 12);
+  ctx.fillStyle = '#2c8545'; rect(-8, -10, 16, 12);
+  ctx.fillStyle = '#48a951'; rect(-4, -13, 9, 8);
 }
 
 export function drawStone(ctx, stone) {
   const { x, y, size } = stone;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size, size);
-  ctx.fillStyle = '#397b43'; ctx.fillRect(-6, 3, 12, 3);
-  ctx.fillStyle = '#777c78'; ctx.fillRect(-6, -2, 12, 6);
-  ctx.fillStyle = '#9b9e91'; ctx.fillRect(-4, -5, 8, 5);
-  ctx.fillStyle = '#c0bd9e'; ctx.fillRect(-2, -4, 4, 2);
-  ctx.restore();
+  const rect = (rx, ry, w, h) => scaledRect(ctx, x, y, size, rx, ry, w, h);
+  ctx.fillStyle = '#397b43'; rect(-6, 3, 12, 3);
+  ctx.fillStyle = '#777c78'; rect(-6, -2, 12, 6);
+  ctx.fillStyle = '#9b9e91'; rect(-4, -5, 8, 5);
+  ctx.fillStyle = '#c0bd9e'; rect(-2, -4, 4, 2);
 }
 
 export function drawMonster(ctx, monster) {
@@ -58,7 +60,7 @@ export function drawMonster(ctx, monster) {
   if (!monster.silhouette && monster.maxHp > 1 && !monster.isBoss) {
     ctx.fillStyle = '#183b2c'; ctx.fillRect(-8, -13, 16, 2);
     ctx.fillStyle = '#ffe45c';
-    ctx.fillRect(-8, -13, 16 * monster.hp / monster.maxHp, 2);
+    ctx.fillRect(-8, -13, Math.round(16 * monster.hp / monster.maxHp), 2);
   }
   ctx.restore();
 }
