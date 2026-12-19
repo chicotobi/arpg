@@ -20,7 +20,7 @@ const ICE_UPGRADES = [
   { key: 'chill', label: 'CHILL', describe: rank => `${iceChillDuration(rank).toFixed(1)} S SLOW` },
   { key: 'pierce', label: 'PIERCE', describe: rank => `${icePierce(rank)} EXTRA HITS` },
   { key: 'cooldown', label: 'COOLDOWN', describe: rank => `${iceCooldown(rank).toFixed(2)} S` },
-  { key: 'frost', label: 'FROSTBITE', describe: rank => `${iceDamage(rank)} DMG` },
+  { key: 'frost', label: 'FROSTBITE', describe: rank => `${iceDamage(rank)} DMG ${rank ? `+${iceFrostbiteBonus(rank).toFixed(1)}X COLD` : 'BASE DAMAGE'}` },
 ];
 
 const LIGHTNING_UPGRADES = [
@@ -50,11 +50,12 @@ export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; 
 export function iceChillDuration(rank) { return 1.5 + 0.5 * rank; }
 export function icePierce(rank) { return rank; }
 export function iceCooldown(rank) { return 0.7 - 0.1 * rank; }
-export function iceDamage(rank) { return 1 + 0.3 * rank; }
-export function lightningRange(rank) { return 100 + 18 * rank; }
+export function iceDamage(rank) { return 3 + rank; }
+export function iceFrostbiteBonus(rank) { return 0.2 * rank; }
+export function lightningRange(rank) { return 220 + 35 * rank; }
 export function lightningJumps(rank) { return 2 + rank; }
-export function lightningCooldown(rank) { return 1.4 - 0.15 * rank; }
-export function lightningDamage(rank) { return 1 + 0.25 * rank; }
+export function lightningCooldown(rank) { return 1.1 - 0.15 * rank; }
+export function lightningDamage(rank) { return 4 + 2 * rank; }
 
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;

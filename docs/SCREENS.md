@@ -13,15 +13,18 @@ moves between them, and which state each transition changes.
 | **GAME** | Arena, top status bar (hearts, element/stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
 | **PAUSE** | Opaque menu, logo, caption under RESUME with stage, monsters defeated and deaths | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
-| **UPGRADE** | Opaque screen with four upgrades tailored to the chosen magic: fire (RANGE, NUMBER, COOLDOWN, DAMAGE), ice (CHILL, PIERCE, COOLDOWN, FROSTBITE), or lightning (ARC, JUMPS, RECHARGE, VOLTAGE) | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
+| **UPGRADE** | Opaque screen with four upgrades tailored to the chosen magic: fire (RANGE, NUMBER, COOLDOWN, DAMAGE), ice (CHILL, PIERCE, COOLDOWN, FROSTBITE: damage and chilled-target bonus), or lightning (ARC, JUMPS, RECHARGE, VOLTAGE) | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
 | **GAME OVER** | Opaque screen, "GAME OVER", deaths, monsters defeated | frozen | PLAY AGAIN |
 | **VICTORY** | Opaque screen, "CONGRATULATIONS!", deaths, monsters defeated | frozen | RESTART GAME, MONSTER LIBRARY |
 
 Fire shoots aimed spread projectiles, ice shoots aimed shards that slow and can
-pierce, and lightning automatically strikes the nearest enemy before jumping to
-nearby enemies. The boss always uses fire magic. Each element has its own four
-upgrade choices, while skillpoint progression is shared. The heart container is
-part of GAME: after the last monster of stages 1–7 dies
+pierce; repeated hits on chilled targets deal bonus damage, and ice deals extra
+damage to the boss while slowing its movement less. Lightning prefers the boss
+for its first strike when in range, then jumps to nearby enemies for reduced
+damage. Its primary damage and range improve with upgrades. The boss always
+uses fire magic. Each element has its own four upgrade choices, while skillpoint
+progression is shared. The heart container is part of GAME: after the last
+monster of stages 1–7 dies
 the player can still move (not cast) until the heart is collected. Collecting it
 advances the stage and goes straight to START — there is no separate stage-clear
 screen. All screen text uses the 3x5 pixel font (`src/pixelfont.js`).

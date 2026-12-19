@@ -4,7 +4,7 @@ import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp } from './progression.js';
 import {
   fireballCooldown, fireballCount, fireballDamage, fireballLifetime,
-  iceChillDuration, iceCooldown, iceDamage, icePierce,
+  iceChillDuration, iceCooldown, iceDamage, iceFrostbiteBonus, icePierce,
   lightningCooldown, lightningDamage, lightningJumps, lightningRange,
 } from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
@@ -14,8 +14,11 @@ const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
 const ICE_SPEED = 125;
 const ICE_LIFETIME = 0.95;
+const ICE_BOSS_DAMAGE_MULTIPLIER = 1.75;
 const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
+const LIGHTNING_BOSS_DAMAGE_MULTIPLIER = 1.75;
+const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.6;
 
 export function castSpell(state, targetX, targetY) {
   if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
@@ -70,8 +73,11 @@ function castLightning(state, upgrades) {
   let origin = state.player;
   let reach = lightningRange(upgrades.range);
   for (let jump = 0; jump <= lightningJumps(upgrades.jumps); jump++) {
-    const target = state.monsters
-      .filter(monster => !hit.has(monster) && Math.hypot(monster.x - origin.x, monster.y - origin.y) <= reach)
+    const inRange = monster => !hit.has(monster) &&
+      Math.hypot(monster.x - origin.x, monster.y - origin.y) <= reach;
+    const boss = jump === 0 ? state.monsters.find(monster => monster.isBoss && inRange(monster)) : null;
+    const target = boss ?? state.monsters
+      .filter(inRange)
       .sort((a, b) => Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y))[0];
     if (!target) break;
     state.lightningArcs.push({
@@ -79,7 +85,11 @@ function castLightning(state, upgrades) {
       life: LIGHTNING_ARC_LIFETIME,
     });
     hit.add(target);
-    recordEnemyDamage(state, target, lightningDamage(upgrades.damage));
+    const damage = lightningDamage(upgrades.damage) * (
+      jump > 0 ? LIGHTNING_CHAIN_DAMAGE_RATIO :
+        target.isBoss ? LIGHTNING_BOSS_DAMAGE_MULTIPLIER : 1
+    );
+    recordEnemyDamage(state, target, damage);
     origin = target;
     reach = LIGHTNING_LINK_RANGE;
   }
@@ -122,11 +132,13 @@ function updateFireballs(state, dt) {
     );
     if (!target) continue;
     if (ball.element === 'ice') {
+      const wasChilled = target.slowTimer > 0;
       ball.hitEnemies.add(target);
       ball.hitsRemaining--;
       target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
-      recordEnemyDamage(state, target, ball.damage);
-      if (ball.hitsRemaining <= 0) ball.life = 0;
+      const damage = ball.damage * (wasChilled ? 1 + iceFrostbiteBonus(state.player.upgrades.frost) : 1);
+      recordEnemyDamage(state, target, damage * (target.isBoss ? ICE_BOSS_DAMAGE_MULTIPLIER : 1));
+      if (ball.hitsRemaining <= 0 || target.isBoss) ball.life = 0;
     } else {
       ball.life = 0;
       recordEnemyDamage(state, target, ball.damage);
