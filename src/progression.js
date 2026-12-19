@@ -16,8 +16,10 @@ export function createGameState() {
     player: null,
     monsters: [],
     fireballs: [],
+    lightningArcs: [],
     enemyFireballs: [],
-    fireballCooldown: 0,
+    spellCooldown: 0,
+    element: null,
     heartContainer: null,
     stage: 1,
     ready: true,
@@ -46,8 +48,9 @@ export function createGameState() {
 
 export function startStage(state, showReady = true) {
   state.fireballs = [];
+  state.lightningArcs = [];
   state.enemyFireballs = [];
-  state.fireballCooldown = 0;
+  state.spellCooldown = 0;
   state.heartContainer = null;
   state.player.x = PLAYER_START_X;
   state.player.y = WORLD_HEIGHT / 2;
@@ -73,9 +76,10 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.deaths = 0;
     state.discoveredMonsters = new Set();
     state.runStarted = false;
+    state.element = null;
   }
   const maxHealth = state.savedMaxHealth;
-  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, upgrades: { ...state.savedUpgrades } };
+  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, element: state.element, upgrades: { ...state.savedUpgrades } };
   state.stage = stage;
   state.nextLevelReady = false;
   state.defeated = false;

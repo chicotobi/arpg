@@ -41,7 +41,7 @@ export function updateBosses(state, dt, canAct) {
   for (const boss of state.monsters) {
     if (!boss.isBoss) continue;
 
-    boss.movementTime += dt * BOSS_MOVE_RATE;
+    boss.movementTime += dt * BOSS_MOVE_RATE * (boss.slowTimer > 0 ? 0.5 : 1);
     boss.x = WORLD_WIDTH / 2 + Math.sin(boss.movementTime) * (WORLD_WIDTH * 0.28);
     boss.y = WORLD_HEIGHT / 2 + Math.sin(boss.movementTime * 2) * (WORLD_HEIGHT * 0.18);
     clampToArena(boss);

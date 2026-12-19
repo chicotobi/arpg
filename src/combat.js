@@ -2,22 +2,39 @@ import { BOSS_STAGE, FIREBALL_SPEED, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WOR
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp } from './progression.js';
-import { fireballCooldown, fireballCount, fireballDamage, fireballLifetime } from './upgrades.js';
+import {
+  fireballCooldown, fireballCount, fireballDamage, fireballLifetime,
+  iceChillDuration, iceCooldown, iceDamage, icePierce,
+  lightningCooldown, lightningDamage, lightningJumps, lightningRange,
+} from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
+const ICE_SPEED = 125;
+const ICE_LIFETIME = 0.95;
+const LIGHTNING_LINK_RANGE = 62;
+const LIGHTNING_ARC_LIFETIME = 0.16;
 
-export function castFireball(state, targetX, targetY) {
-  if (state.defeated || state.levelComplete || state.heartContainer || state.fireballCooldown > 0) return;
+export function castSpell(state, targetX, targetY) {
+  if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
   const dx = targetX - state.player.x;
   const dy = targetY - state.player.y;
   const aimAngle = Math.atan2(dy, dx);
   const { upgrades } = state.player;
-  const count = fireballCount(upgrades.number);
-  const damage = fireballDamage(upgrades.damage);
-  const life = fireballLifetime(upgrades.range);
+  const isIce = state.element === 'ice';
+  const isLightning = state.element === 'lightning';
+
+  if (isLightning) {
+    castLightning(state, upgrades);
+    state.spellCooldown = lightningCooldown(upgrades.cooldown);
+    return;
+  }
+
+  const count = isIce ? 1 : fireballCount(upgrades.number);
+  const damage = isIce ? iceDamage(upgrades.frost) : fireballDamage(upgrades.damage);
+  const life = isIce ? ICE_LIFETIME : fireballLifetime(upgrades.range);
 
   for (let i = 0; i < count; i++) {
     const spread = count === 1
@@ -27,13 +44,45 @@ export function castFireball(state, targetX, targetY) {
     state.fireballs.push({
       x: state.player.x,
       y: state.player.y,
-      vx: Math.cos(angle) * FIREBALL_SPEED,
-      vy: Math.sin(angle) * FIREBALL_SPEED,
+      vx: Math.cos(angle) * (isIce ? ICE_SPEED : FIREBALL_SPEED),
+      vy: Math.sin(angle) * (isIce ? ICE_SPEED : FIREBALL_SPEED),
       damage,
       life,
+      element: isIce ? 'ice' : 'fire',
+      hitsRemaining: isIce ? icePierce(upgrades.pierce) + 1 : 1,
+      hitEnemies: isIce ? new Set() : null,
+      chillDuration: isIce ? iceChillDuration(upgrades.chill) : 0,
     });
   }
-  state.fireballCooldown = fireballCooldown(upgrades.cooldown);
+  state.spellCooldown = isIce ? iceCooldown(upgrades.cooldown) : fireballCooldown(upgrades.cooldown);
+}
+
+function recordEnemyDamage(state, target, amount) {
+  if (damageEnemy(target, amount)) {
+    state.discoveredMonsters.add(target.isBoss ? BOSS_STAGE : target.level);
+    state.score++;
+    gainXp(state, target.xp);
+  }
+}
+
+function castLightning(state, upgrades) {
+  const hit = new Set();
+  let origin = state.player;
+  let reach = lightningRange(upgrades.range);
+  for (let jump = 0; jump <= lightningJumps(upgrades.jumps); jump++) {
+    const target = state.monsters
+      .filter(monster => !hit.has(monster) && Math.hypot(monster.x - origin.x, monster.y - origin.y) <= reach)
+      .sort((a, b) => Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y))[0];
+    if (!target) break;
+    state.lightningArcs.push({
+      fromX: origin.x, fromY: origin.y, toX: target.x, toY: target.y,
+      life: LIGHTNING_ARC_LIFETIME,
+    });
+    hit.add(target);
+    recordEnemyDamage(state, target, lightningDamage(upgrades.damage));
+    origin = target;
+    reach = LIGHTNING_LINK_RANGE;
+  }
 }
 
 function movePlayer(state, dt, heldDirections) {
@@ -68,15 +117,26 @@ function updateFireballs(state, dt) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
-    const target = state.monsters.find(monster => canHitEnemy(monster, ball.x, ball.y));
+    const target = state.monsters.find(monster =>
+      (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
+    );
     if (!target) continue;
-    ball.life = 0;
-    if (damageEnemy(target, ball.damage)) {
-      state.discoveredMonsters.add(target.isBoss ? BOSS_STAGE : target.level);
-      state.score++;
-      gainXp(state, target.xp);
+    if (ball.element === 'ice') {
+      ball.hitEnemies.add(target);
+      ball.hitsRemaining--;
+      target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
+      recordEnemyDamage(state, target, ball.damage);
+      if (ball.hitsRemaining <= 0) ball.life = 0;
+    } else {
+      ball.life = 0;
+      recordEnemyDamage(state, target, ball.damage);
     }
   }
+}
+
+function updateLightningArcs(state, dt) {
+  for (const arc of state.lightningArcs) arc.life -= dt;
+  state.lightningArcs = state.lightningArcs.filter(arc => arc.life > 0);
 }
 
 function updateEnemyFireballs(state, dt) {
@@ -118,7 +178,8 @@ export function updateCombat(state, dt, heldDirections) {
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
-  state.fireballCooldown = Math.max(0, state.fireballCooldown - dt);
+  state.spellCooldown = Math.max(0, state.spellCooldown - dt);
+  updateLightningArcs(state, dt);
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
     updateBosses(state, dt, true);
@@ -130,6 +191,7 @@ export function updateCombat(state, dt, heldDirections) {
     if (state.stage === BOSS_STAGE && !state.monsters.some(monster => monster.isBoss)) {
       state.monsters = [];
       state.fireballs = [];
+      state.lightningArcs = [];
       state.enemyFireballs = [];
       for (let level = 1; level <= BOSS_STAGE; level++) {
         state.discoveredMonsters.add(level);

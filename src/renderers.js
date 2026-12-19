@@ -57,6 +57,11 @@ export function drawMonster(ctx, monster) {
   ctx.fillStyle = monster.silhouette ? '#3a3a3a' : `hsl(${hue}, 50%, 12%)`;
   ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
   ctx.fillStyle = monsterColors[0]; ctx.fillRect(-7, 8, 4, 3); ctx.fillRect(3, 8, 4, 3);
+  if (!monster.silhouette && monster.slowTimer > 0) {
+    ctx.fillStyle = '#65dcff';
+    ctx.fillRect(-13, 1, 2, 2); ctx.fillRect(11, 1, 2, 2);
+    ctx.fillRect(-10, 10, 2, 2); ctx.fillRect(8, 10, 2, 2);
+  }
   if (!monster.silhouette && monster.maxHp > 1 && !monster.isBoss) {
     ctx.fillStyle = '#000000'; ctx.fillRect(-8, -13, 16, 2);
     ctx.fillStyle = '#ffe45c';
@@ -82,4 +87,31 @@ export function drawFireball(ctx, fireball) {
   const { x, y } = fireball;
   ctx.fillStyle = '#ff832e'; ctx.fillRect(x - 4, y - 4, 8, 8);
   ctx.fillStyle = '#ffe45c'; ctx.fillRect(x - 2, y - 2, 4, 4);
+}
+
+export function drawIceShard(ctx, shard) {
+  const { x, y } = shard;
+  ctx.fillStyle = '#187dba';
+  ctx.fillRect(x - 2, y - 6, 4, 3);
+  ctx.fillRect(x - 4, y - 3, 8, 4);
+  ctx.fillRect(x - 2, y + 1, 4, 3);
+  ctx.fillStyle = '#b9f4ff';
+  ctx.fillRect(x - 1, y - 4, 2, 6);
+  ctx.fillRect(x - 3, y - 2, 6, 2);
+}
+
+export function drawLightningArc(ctx, arc) {
+  const steps = 6;
+  const dx = (arc.toX - arc.fromX) / steps;
+  const dy = (arc.toY - arc.fromY) / steps;
+  ctx.fillStyle = '#ffe45c';
+  for (let i = 0; i < steps; i++) {
+    const offset = i === steps - 1 ? 0 : (i % 2 === 0 ? -3 : 3);
+    const x = Math.round(arc.fromX + dx * i + offset);
+    const y = Math.round(arc.fromY + dy * i + (i % 2 === 0 ? 0 : -offset));
+    ctx.fillRect(x, y, 3, 3);
+  }
+  ctx.fillStyle = '#fff4d6';
+  ctx.fillRect(Math.round(arc.fromX), Math.round(arc.fromY), 2, 2);
+  ctx.fillRect(Math.round(arc.toX), Math.round(arc.toY), 2, 2);
 }

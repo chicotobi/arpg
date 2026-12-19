@@ -1,8 +1,8 @@
-import { castFireball, updateCombat } from './combat.js';
+import { castSpell, updateCombat } from './combat.js';
 import { drawHud } from './hud.js';
 import { createGameState, MAX_STAGE, resetRun } from './progression.js';
 import { createInput } from './input.js';
-import { UPGRADES, applyUpgrade, choiceAt } from './upgrades.js';
+import { ELEMENTS, applyUpgrade, choiceAt, createUpgrades, getUpgrades } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
 import { getCanvasButtons } from './ui.js';
 
@@ -39,9 +39,10 @@ const input = createInput({
   isChoosing: () => state.skillPoints > 0 && state.upgradeOpen && !state.defeated,
   onChoose: ({ index, screenX, screenY }) => {
     const choice = index ?? choiceAt(screenX, screenY);
-    if (UPGRADES[choice]) applyUpgrade(state, UPGRADES[choice].key);
+    const upgrades = getUpgrades(state.element);
+    if (upgrades[choice]) applyUpgrade(state, upgrades[choice].key);
   },
-  onCast: (x, y) => castFireball(state, x, y),
+  onCast: (x, y) => castSpell(state, x, y),
   onPause: togglePause,
   onAction: activateDefaultAction,
   onButton: activateButton,
@@ -57,6 +58,7 @@ function activateDefaultAction() {
 function activateButton(action) {
   if (action === 'resume') {
     if (!state.ready && !state.paused) return;
+    if (state.ready && !state.element) return;
     state.ready = false;
     state.paused = false;
     state.nextLevelReady = false;
@@ -64,6 +66,14 @@ function activateButton(action) {
     state.upgradeOpen = false;
     state.libraryOpen = false;
     input.clear();
+  } else if (action.startsWith('choose-')) {
+    const element = action.slice('choose-'.length);
+    if (!state.ready || state.element || state.upgradeOpen || state.libraryOpen || !ELEMENTS[element]) return;
+    state.element = element;
+    state.player.element = element;
+    state.player.upgrades = createUpgrades(element);
+    state.savedUpgrades = { ...state.player.upgrades };
+    activateButton('resume');
   } else if (action === 'upgrade') {
     if (state.ready || state.paused) state.upgradeOpen = true;
   } else if (action === 'upgradeBack') {
@@ -74,10 +84,9 @@ function activateButton(action) {
   } else if (action === 'back') {
     state.libraryOpen = false;
   } else if (action === 'restart') {
-    // New run from stage 1, straight into the game.
+    // A fresh run returns to the elemental choice screen.
     if (!state.runStarted || !(state.ready || state.paused)) return;
     reset(1);
-    activateButton('resume');
   } else if (action === 'pause') {
     togglePause();
   } else if (action === 'action') {
@@ -90,7 +99,8 @@ function activateButton(action) {
 function updateCanvasLabel() {
   const actions = getCanvasButtons(state).map(({ label, ariaLabel }) => ariaLabel ?? label);
   const actionDescription = actions.length ? ` On-screen actions: ${actions.join(', ')}.` : '';
-  const label = `Little Wizard.${actionDescription} Move with arrows or WASD; click or tap to cast. Touch movement controls are at the lower left. Press Enter to activate the main action, L for the monster library in menus, or Escape to pause or return.`;
+  const choiceDescription = state.ready && !state.element && !state.upgradeOpen && !state.libraryOpen ? ' Press 1, 2, or 3 to choose magic.' : '';
+  const label = `Little Wizard.${actionDescription}${choiceDescription} Move with arrows or WASD; click or tap to cast. Touch movement controls are at the lower left. Press Enter to activate the main action, L for the monster library in menus, or Escape to pause or return.`;
   if (canvas.getAttribute('aria-label') !== label) canvas.setAttribute('aria-label', label);
 }
 

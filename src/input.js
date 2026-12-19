@@ -54,6 +54,14 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
       onPause();
       return;
     }
+    if (getState().ready && !getState().element && !getState().upgradeOpen && !getState().libraryOpen) {
+      const element = { '1': 'fire', '2': 'ice', '3': 'lightning' }[event.key];
+      if (element) {
+        event.preventDefault();
+        onButton(`choose-${element}`);
+        return;
+      }
+    }
     if (isChoosing()) {
       const index = Number(event.key) - 1;
       if (Number.isInteger(index) && index >= 0 && index < 4) onChoose({ index });

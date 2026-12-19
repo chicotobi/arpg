@@ -1,16 +1,44 @@
 import { FIREBALL_SPEED } from './constants.js';
 
-// Fireball upgrades chosen on level up. Each one can be taken at most MAX_UPGRADE_RANK times.
+// Element upgrades chosen on level up. Each one can be taken at most MAX_UPGRADE_RANK times.
 export const MAX_UPGRADE_RANK = 3;
 
-export const UPGRADES = [
+const FIRE_UPGRADES = [
   { key: 'range', label: 'RANGE', describe: rank => `${Math.round(fireballLifetime(rank) * FIREBALL_SPEED)} PX` },
   { key: 'number', label: 'NUMBER', describe: rank => `${fireballCount(rank)} BALLS` },
   { key: 'cooldown', label: 'COOLDOWN', describe: rank => `${fireballCooldown(rank).toFixed(2)} S` },
   { key: 'damage', label: 'DAMAGE', describe: rank => `${fireballDamage(rank)} DMG` },
 ];
 
-export function createUpgrades() {
+export const ELEMENTS = {
+  fire: { label: 'FIRE', color: '#ff832e' },
+  ice: { label: 'ICE', color: '#65dcff' },
+  lightning: { label: 'LIGHTNING', color: '#ffe45c' },
+};
+
+const ICE_UPGRADES = [
+  { key: 'chill', label: 'CHILL', describe: rank => `${iceChillDuration(rank).toFixed(1)} S SLOW` },
+  { key: 'pierce', label: 'PIERCE', describe: rank => `${icePierce(rank)} EXTRA HITS` },
+  { key: 'cooldown', label: 'COOLDOWN', describe: rank => `${iceCooldown(rank).toFixed(2)} S` },
+  { key: 'frost', label: 'FROSTBITE', describe: rank => `${iceDamage(rank)} DMG` },
+];
+
+const LIGHTNING_UPGRADES = [
+  { key: 'range', label: 'ARC', describe: rank => `${lightningRange(rank)} PX` },
+  { key: 'jumps', label: 'JUMPS', describe: rank => `${lightningJumps(rank)} EXTRA` },
+  { key: 'cooldown', label: 'RECHARGE', describe: rank => `${lightningCooldown(rank).toFixed(2)} S` },
+  { key: 'damage', label: 'VOLTAGE', describe: rank => `${lightningDamage(rank)} DMG` },
+];
+
+export function getUpgrades(element = 'fire') {
+  if (element === 'ice') return ICE_UPGRADES;
+  if (element === 'lightning') return LIGHTNING_UPGRADES;
+  return FIRE_UPGRADES;
+}
+
+export function createUpgrades(element = 'fire') {
+  if (element === 'ice') return { chill: 0, pierce: 0, cooldown: 0, frost: 0 };
+  if (element === 'lightning') return { range: 0, jumps: 0, cooldown: 0, damage: 0 };
   return { range: 0, number: 0, cooldown: 0, damage: 0 };
 }
 
@@ -19,6 +47,14 @@ export function fireballLifetime(rank) { return 0.8 * (1 + 0.35 * rank); }
 export function fireballCount(rank) { return 1 + 2 * rank; }
 export function fireballCooldown(rank) { return 0.5 - 0.1 * rank; }
 export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; }
+export function iceChillDuration(rank) { return 1.5 + 0.5 * rank; }
+export function icePierce(rank) { return rank; }
+export function iceCooldown(rank) { return 0.7 - 0.1 * rank; }
+export function iceDamage(rank) { return 1 + 0.3 * rank; }
+export function lightningRange(rank) { return 100 + 18 * rank; }
+export function lightningJumps(rank) { return 2 + rank; }
+export function lightningCooldown(rank) { return 1.4 - 0.15 * rank; }
+export function lightningDamage(rank) { return 1 + 0.25 * rank; }
 
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;
@@ -41,7 +77,7 @@ export function choiceRect(index) {
 }
 
 export function choiceAt(screenX, screenY) {
-  return UPGRADES.findIndex((_, index) => {
+  return FIRE_UPGRADES.findIndex((_, index) => {
     const r = choiceRect(index);
     return screenX >= r.x && screenX < r.x + r.width && screenY >= r.y && screenY < r.y + r.height;
   });

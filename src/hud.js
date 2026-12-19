@@ -1,6 +1,6 @@
 import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
-import { MAX_UPGRADE_RANK, UPGRADES, choiceRect, fireballDamage } from './upgrades.js';
+import { ELEMENTS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
 import { MENU, drawCanvasButton, drawDirectionControls, getCanvasButtons, menuCaptionY } from './ui.js';
@@ -178,8 +178,9 @@ function drawStatus(ctx, state) {
   }
 
   const isBossStage = state.stage === BOSS_STAGE;
-  drawPixelText(ctx, isBossStage ? 'BOSS' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`, VIEW_WIDTH / 2, 5, {
-    color: isBossStage ? '#e95143' : HUD_LIGHT, align: 'center', shadow: HUD_DARK,
+  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element]?.label ?? 'FIRE'} ${state.stage}/${BOSS_STAGE - 1}`;
+  drawPixelText(ctx, stageLabel, VIEW_WIDTH / 2, 5, {
+    color: isBossStage ? '#e95143' : (ELEMENTS[state.element]?.color ?? HUD_LIGHT), align: 'center', shadow: HUD_DARK,
   });
 
   // Right side, leaving room for the pause icon (x=294) and its skillpoint badge to its left.
@@ -235,9 +236,11 @@ function drawOverlay(ctx, state) {
     if (state.ready && state.nextLevelReady) text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 136, '#ffe45c');
     // Run caption under the START / RESUME button; nothing to report before a run has started.
     if (state.runStarted) {
-      const stage = state.stage === BOSS_STAGE ? 'BOSS STAGE' : `STAGE ${state.stage}/${BOSS_STAGE - 1}`;
-      text(ctx, `${stage} • MONSTERS ${state.score} • DEATHS ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
+      const stage = state.stage === BOSS_STAGE ? 'BOSS' : `ST${state.stage}/${BOSS_STAGE - 1}`;
+      const element = ELEMENTS[state.element]?.label ?? 'FIRE';
+      text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
     }
+    if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 8, '#ffe45c');
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
@@ -257,13 +260,15 @@ function drawOverlay(ctx, state) {
 
 function drawUpgradeChoice(ctx, state) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  const upgradeChoices = getUpgrades(state.element);
+  const element = ELEMENTS[state.element]?.label ?? 'FIRE';
   const readOnly = state.skillPoints === 0;
-  text(ctx, readOnly ? 'UPGRADES' : 'SKILLPOINTS', VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
+  text(ctx, readOnly ? `${element} UPGRADES` : `${element} SKILLPOINTS`, VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
   const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
-  text(ctx, (readOnly ? 'FIREBALL UPGRADE STATUS' : 'UPGRADE YOUR FIREBALL') + extra, VIEW_WIDTH / 2, 40);
+  text(ctx, (readOnly ? `${element} MAGIC STATUS` : `UPGRADE YOUR ${element} MAGIC`) + extra, VIEW_WIDTH / 2, 40);
 
   const { upgrades } = state.player;
-  UPGRADES.forEach((upgrade, index) => {
+  upgradeChoices.forEach((upgrade, index) => {
     const r = choiceRect(index);
     const rank = upgrades[upgrade.key];
     const maxed = rank >= MAX_UPGRADE_RANK;

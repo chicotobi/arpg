@@ -90,6 +90,7 @@ export function spawnStageEnemies(stage) {
 // Returns true when the enemy is touching the player this frame.
 export function updateEnemy(enemy, player, dt, canAct) {
   enemy.hitTimer = Math.max(0, enemy.hitTimer - dt);
+  enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - dt);
   if (enemy.isBoss) return false;
   const dx = player.x - enemy.x;
   const dy = player.y - enemy.y;
@@ -97,8 +98,9 @@ export function updateEnemy(enemy, player, dt, canAct) {
   if (!enemy.aggro && distance <= enemy.aggroRange) enemy.aggro = true;
   if (!canAct || !enemy.aggro) return false;
 
-  enemy.x += dx / distance * enemy.speed * dt;
-  enemy.y += dy / distance * enemy.speed * dt;
+  const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1);
+  enemy.x += dx / distance * speed * dt;
+  enemy.y += dy / distance * speed * dt;
   clampToArena(enemy);
   return distance < CONTACT_RANGE;
 }

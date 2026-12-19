@@ -10,6 +10,9 @@ const BUTTON_COLORS = {
   orange: { body: '#f2a531', light: '#ffd35c', glint: '#fff0a8', shade: '#c46a1f' },
   blue: { body: '#4a7fe0', light: '#7fb0ff', glint: '#c4dcff', shade: '#2f52a8' },
   red: { body: '#e04a3c', light: '#ff8a76', glint: '#ffc9bd', shade: '#a82c22' },
+  fire: { body: '#e87524', light: '#ffb34e', glint: '#ffe45c', shade: '#a83d20' },
+  ice: { body: '#328dbb', light: '#8ceaff', glint: '#d8fbff', shade: '#205a91' },
+  lightning: { body: '#b88b21', light: '#ffe45c', glint: '#fff4bd', shade: '#76551b' },
 };
 
 // Start / pause menu column right of the logo (which ends at x=152); wide enough for
@@ -32,6 +35,22 @@ function centeredButton(label, action, y, color = 'green') {
   return { label, action, color, x: Math.floor((VIEW_WIDTH - width) / 2), y, width, height: BUTTON_HEIGHT };
 }
 
+function elementButton(element, index) {
+  const width = 46;
+  const gap = 5;
+  return {
+    label: element.toUpperCase(),
+    action: `choose-${element}`,
+    ariaLabel: `Start a new run with ${element} magic`,
+    color: element,
+    element,
+    x: MENU.x + index * (width + gap),
+    y: MENU.y,
+    width,
+    height: 38,
+  };
+}
+
 export function getCanvasButtons(state) {
   if (state.libraryOpen) return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
   if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
@@ -43,6 +62,16 @@ export function getCanvasButtons(state) {
   if (state.ready || state.paused) {
     const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
     const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
+    if (state.ready && !state.element) {
+      const buttons = [
+        elementButton('fire', 0),
+        elementButton('ice', 1),
+        elementButton('lightning', 2),
+        { ...item('UPGRADE', 'upgrade', upgradeY, 'orange'), badgeCount: state.skillPoints },
+        item('MONSTER LIBRARY', 'library', upgradeY + BUTTON_HEIGHT + MENU.gap, 'blue'),
+      ];
+      return buttons;
+    }
     const buttons = [
       item(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', MENU.y, 'green'),
       { ...item('UPGRADE', 'upgrade', upgradeY, 'orange'), badgeCount: state.skillPoints },
@@ -116,9 +145,43 @@ export function drawCanvasButton(ctx, button) {
     ctx.fillStyle = HUD_LIGHT;
     ctx.fillRect(left, top, 2, 8);
     ctx.fillRect(left + 5, top, 2, 8);
+  } else if (button.element) {
+    drawElementSymbol(ctx, button.element, x + w / 2, y + 11, colors.glint);
+    drawPixelText(ctx, button.label, x + w / 2, y + 25, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
   } else {
     const scale = h >= 20 ? LABEL_SCALE : 1;
     outlinedText(ctx, button.label, x + w / 2, centerY - Math.floor(5 * scale / 2) + 1, scale);
+  }
+
+  function drawElementSymbol(ctx, element, centerX, centerY, color) {
+    const fire = ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'];
+    const lightning = ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'];
+    const ice = [
+      [-5, -5], [0, -5], [5, -5],
+      [-3, -3], [0, -3], [3, -3],
+      [-1, -1], [0, -1], [1, -1],
+      [-5, 0], [-3, 0], [-1, 0], [1, 0], [3, 0], [5, 0],
+      [-1, 1], [0, 1], [1, 1],
+      [-3, 3], [0, 3], [3, 3],
+      [-5, 5], [0, 5], [5, 5],
+    ];
+    ctx.fillStyle = color;
+    if (element === 'ice') {
+      for (const [dx, dy] of ice) ctx.fillRect(centerX + dx, centerY + dy, 2, 2);
+      return;
+    }
+    const rows = element === 'fire' ? fire : lightning;
+    const left = Math.round(centerX - rows[0].length / 2);
+    const top = Math.round(centerY - rows.length / 2);
+    rows.forEach((row, py) => {
+      for (let px = 0; px < row.length; px++) {
+        if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
+      }
+    });
+    if (element === 'fire') {
+      ctx.fillStyle = '#e87524';
+      ctx.fillRect(centerX, centerY, 2, 4);
+    }
   }
 
   if (button.badgeCount > 0) {

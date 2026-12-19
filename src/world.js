@@ -1,5 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { drawFireball, drawHeartContainer, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
 
 const GROUND_PALETTES = {
   1: { base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d' },
@@ -128,9 +128,20 @@ export function drawWorld(ctx, state, world) {
     drawWizard(ctx, toScreen(player, state));
   }
   for (const ball of state.fireballs) {
-    drawFireball(ctx, toScreen(ball, state));
+    const projectile = toScreen(ball, state);
+    if (ball.element === 'ice') drawIceShard(ctx, projectile);
+    else drawFireball(ctx, projectile);
   }
   for (const ball of state.enemyFireballs) {
     drawFireball(ctx, toScreen(ball, state));
+  }
+  for (const arc of state.lightningArcs) {
+    drawLightningArc(ctx, {
+      ...arc,
+      fromX: Math.round(arc.fromX - state.cameraX),
+      fromY: Math.round(arc.fromY - state.cameraY),
+      toX: Math.round(arc.toX - state.cameraX),
+      toY: Math.round(arc.toY - state.cameraY),
+    });
   }
 }
