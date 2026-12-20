@@ -1,4 +1,4 @@
-import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
+import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 
 const BUTTON_HEIGHT = 26;
@@ -35,19 +35,24 @@ function centeredButton(label, action, y, color = 'green') {
   return { label, action, color, x: Math.floor((VIEW_WIDTH - width) / 2), y, width, height: BUTTON_HEIGHT };
 }
 
+const ELEMENT_WHEEL = { cx: MENU.x + MENU.width / 2, cy: 98, radius: 62 };
+const SECTOR_ANGLE = (Math.PI * 2) / 3;
+const SECTOR_START = (-Math.PI * 5) / 6;
+
 function elementButton(element, index) {
-  const width = 46;
-  const gap = 5;
+  const startAngle = SECTOR_START + index * SECTOR_ANGLE;
   return {
     label: element.toUpperCase(),
     action: `choose-${element}`,
     ariaLabel: `Start a new run with ${element} magic`,
     color: element,
     element,
-    x: MENU.x + index * (width + gap),
-    y: MENU.y,
-    width,
-    height: 38,
+    shape: 'sector',
+    cx: ELEMENT_WHEEL.cx,
+    cy: ELEMENT_WHEEL.cy,
+    radius: ELEMENT_WHEEL.radius,
+    startAngle,
+    endAngle: startAngle + SECTOR_ANGLE,
   };
 }
 
@@ -67,9 +72,17 @@ export function getCanvasButtons(state) {
         elementButton('fire', 0),
         elementButton('ice', 1),
         elementButton('lightning', 2),
-        { ...item('UPGRADE', 'upgrade', upgradeY, 'orange'), badgeCount: state.skillPoints },
-        item('MONSTER LIBRARY', 'library', upgradeY + BUTTON_HEIGHT + MENU.gap, 'blue'),
       ];
+      if (IS_PREVIEW) {
+        buttons.push({
+          label: 'BOSS LV12',
+          action: 'toggle-boss-jump',
+          ariaLabel: `Start directly at boss with level 12: ${state.jumpToBoss ? 'on' : 'off'}`,
+          shape: 'checkbox',
+          checked: state.jumpToBoss,
+          x: 16, y: 142, width: 120, height: 18,
+        });
+      }
       return buttons;
     }
     const buttons = [
@@ -89,6 +102,21 @@ export function getCanvasButtons(state) {
     hit: { x: 284, y: 0, width: VIEW_WIDTH - 284, height: 30 },
     badgeCount: state.skillPoints,
   }];
+}
+
+export function isPointInButton(button, x, y) {
+  if (button.shape === 'sector') {
+    const dx = x - button.cx;
+    const dy = y - button.cy;
+    if (Math.hypot(dx, dy) > button.radius) return false;
+    const tau = Math.PI * 2;
+    const angle = Math.atan2(dy, dx);
+    const delta = ((angle - button.startAngle) % tau + tau) % tau;
+    const span = ((button.endAngle - button.startAngle) % tau + tau) % tau;
+    return delta <= span;
+  }
+  const { x: bx, y: by, width, height } = button.hit ?? button;
+  return x >= bx && x <= bx + width && y >= by && y <= by + height;
 }
 
 export function getDirectionControlAt(x, y) {
@@ -113,7 +141,95 @@ function outlinedText(ctx, text, x, y, scale) {
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
 }
 
+function drawElementSymbol(ctx, element, centerX, centerY, color) {
+  const fire = ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'];
+  const lightning = ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'];
+  const ice = [
+    [-5, -5], [0, -5], [5, -5],
+    [-3, -3], [0, -3], [3, -3],
+    [-1, -1], [0, -1], [1, -1],
+    [-5, 0], [-3, 0], [-1, 0], [1, 0], [3, 0], [5, 0],
+    [-1, 1], [0, 1], [1, 1],
+    [-3, 3], [0, 3], [3, 3],
+    [-5, 5], [0, 5], [5, 5],
+  ];
+  ctx.fillStyle = color;
+  if (element === 'ice') {
+    for (const [dx, dy] of ice) ctx.fillRect(centerX + dx, centerY + dy, 2, 2);
+    return;
+  }
+  const rows = element === 'fire' ? fire : lightning;
+  const left = Math.round(centerX - rows[0].length / 2);
+  const top = Math.round(centerY - rows.length / 2);
+  rows.forEach((row, py) => {
+    for (let px = 0; px < row.length; px++) {
+      if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
+    }
+  });
+  if (element === 'fire') {
+    ctx.fillStyle = '#e87524';
+    ctx.fillRect(centerX, centerY, 2, 4);
+  }
+}
+
+function drawSectorButton(ctx, button) {
+  const { cx, cy, radius, startAngle, endAngle } = button;
+  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
+  const traceSector = (r) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+  };
+
+  traceSector(radius);
+  ctx.fillStyle = colors.shade;
+  ctx.fill();
+  traceSector(radius - 3);
+  ctx.fillStyle = colors.body;
+  ctx.fill();
+  traceSector(radius);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = HUD_DARK;
+  ctx.stroke();
+
+  const midAngle = (startAngle + endAngle) / 2;
+  const contentRadius = radius * 0.56;
+  const sx = Math.round(cx + Math.cos(midAngle) * contentRadius);
+  const sy = Math.round(cy + Math.sin(midAngle) * contentRadius);
+  drawElementSymbol(ctx, button.element, sx, sy - 6, colors.glint);
+  drawPixelText(ctx, button.label, sx, sy + 6, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
+}
+
+function drawCheckboxButton(ctx, button) {
+  const { x, y, checked, label } = button;
+  const box = 12;
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(x, y + 3, box, box);
+  ctx.fillStyle = checked ? '#4fb848' : '#262626';
+  ctx.fillRect(x + 1, y + 4, box - 2, box - 2);
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(x + 1, y + 4, box - 2, 1);
+  ctx.fillRect(x + 1, y + 4, 1, box - 2);
+  if (checked) {
+    ctx.fillStyle = HUD_LIGHT;
+    ctx.fillRect(x + 3, y + 9, 2, 2);
+    ctx.fillRect(x + 5, y + 11, 2, 2);
+    ctx.fillRect(x + 7, y + 9, 2, 2);
+    ctx.fillRect(x + 9, y + 7, 1, 2);
+  }
+  drawPixelText(ctx, label, x + box + 5, y + 6, { color: checked ? '#ffe45c' : HUD_LIGHT, align: 'left', scale: 1, shadow: HUD_DARK });
+}
+
 export function drawCanvasButton(ctx, button) {
+  if (button.shape === 'sector') {
+    drawSectorButton(ctx, button);
+    return;
+  }
+  if (button.shape === 'checkbox') {
+    drawCheckboxButton(ctx, button);
+    return;
+  }
   const { x, y, width: w, height: h } = button;
   const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
 
@@ -151,37 +267,6 @@ export function drawCanvasButton(ctx, button) {
   } else {
     const scale = h >= 20 ? LABEL_SCALE : 1;
     outlinedText(ctx, button.label, x + w / 2, centerY - Math.floor(5 * scale / 2) + 1, scale);
-  }
-
-  function drawElementSymbol(ctx, element, centerX, centerY, color) {
-    const fire = ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'];
-    const lightning = ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'];
-    const ice = [
-      [-5, -5], [0, -5], [5, -5],
-      [-3, -3], [0, -3], [3, -3],
-      [-1, -1], [0, -1], [1, -1],
-      [-5, 0], [-3, 0], [-1, 0], [1, 0], [3, 0], [5, 0],
-      [-1, 1], [0, 1], [1, 1],
-      [-3, 3], [0, 3], [3, 3],
-      [-5, 5], [0, 5], [5, 5],
-    ];
-    ctx.fillStyle = color;
-    if (element === 'ice') {
-      for (const [dx, dy] of ice) ctx.fillRect(centerX + dx, centerY + dy, 2, 2);
-      return;
-    }
-    const rows = element === 'fire' ? fire : lightning;
-    const left = Math.round(centerX - rows[0].length / 2);
-    const top = Math.round(centerY - rows.length / 2);
-    rows.forEach((row, py) => {
-      for (let px = 0; px < row.length; px++) {
-        if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
-      }
-    });
-    if (element === 'fire') {
-      ctx.fillStyle = '#e87524';
-      ctx.fillRect(centerX, centerY, 2, 4);
-    }
   }
 
   if (button.badgeCount > 0) {
