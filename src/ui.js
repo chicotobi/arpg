@@ -1,4 +1,4 @@
-import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
+import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 
 const BUTTON_HEIGHT = 26;
@@ -68,11 +68,22 @@ export function getCanvasButtons(state) {
     const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
     const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
     if (state.ready && !state.element) {
-      return [
+      const buttons = [
         elementButton('fire', 0),
         elementButton('ice', 1),
         elementButton('lightning', 2),
       ];
+      if (IS_PREVIEW) {
+        buttons.push({
+          label: 'BOSS LV12',
+          action: 'toggle-boss-jump',
+          ariaLabel: `Start directly at boss with level 12: ${state.jumpToBoss ? 'on' : 'off'}`,
+          shape: 'checkbox',
+          checked: state.jumpToBoss,
+          x: 16, y: 142, width: 120, height: 18,
+        });
+      }
+      return buttons;
     }
     const buttons = [
       item(state.ready ? (state.nextLevelReady ? 'START NEXT LEVEL' : 'START') : 'RESUME', 'resume', MENU.y, 'green'),
@@ -190,9 +201,33 @@ function drawSectorButton(ctx, button) {
   drawPixelText(ctx, button.label, sx, sy + 6, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
 }
 
+function drawCheckboxButton(ctx, button) {
+  const { x, y, checked, label } = button;
+  const box = 12;
+  ctx.fillStyle = HUD_DARK;
+  ctx.fillRect(x, y + 3, box, box);
+  ctx.fillStyle = checked ? '#4fb848' : '#262626';
+  ctx.fillRect(x + 1, y + 4, box - 2, box - 2);
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(x + 1, y + 4, box - 2, 1);
+  ctx.fillRect(x + 1, y + 4, 1, box - 2);
+  if (checked) {
+    ctx.fillStyle = HUD_LIGHT;
+    ctx.fillRect(x + 3, y + 9, 2, 2);
+    ctx.fillRect(x + 5, y + 11, 2, 2);
+    ctx.fillRect(x + 7, y + 9, 2, 2);
+    ctx.fillRect(x + 9, y + 7, 1, 2);
+  }
+  drawPixelText(ctx, label, x + box + 5, y + 6, { color: checked ? '#ffe45c' : HUD_LIGHT, align: 'left', scale: 1, shadow: HUD_DARK });
+}
+
 export function drawCanvasButton(ctx, button) {
   if (button.shape === 'sector') {
     drawSectorButton(ctx, button);
+    return;
+  }
+  if (button.shape === 'checkbox') {
+    drawCheckboxButton(ctx, button);
     return;
   }
   const { x, y, width: w, height: h } = button;

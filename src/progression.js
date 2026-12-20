@@ -43,6 +43,7 @@ export function createGameState() {
     skillPoints: 0,
     // Set by the first START of a run; a new run clears it. Gates the menu caption and RESTART GAME.
     runStarted: false,
+    jumpToBoss: false,
   };
 }
 

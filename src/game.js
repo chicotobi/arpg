@@ -1,6 +1,7 @@
 import { castSpell, updateCombat } from './combat.js';
+import { BOSS_STAGE, IS_PREVIEW } from './constants.js';
 import { drawHud } from './hud.js';
-import { createGameState, MAX_STAGE, resetRun } from './progression.js';
+import { createGameState, MAX_PLAYER_LEVEL, MAX_STAGE, resetRun, startStage } from './progression.js';
 import { createInput } from './input.js';
 import { ELEMENTS, applyUpgrade, choiceAt, createUpgrades, getUpgrades } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
@@ -66,6 +67,8 @@ function activateButton(action) {
     state.upgradeOpen = false;
     state.libraryOpen = false;
     input.clear();
+  } else if (action === 'toggle-boss-jump') {
+    if (IS_PREVIEW && state.ready && !state.element) state.jumpToBoss = !state.jumpToBoss;
   } else if (action.startsWith('choose-')) {
     const element = action.slice('choose-'.length);
     if (!state.ready || state.element || state.upgradeOpen || state.libraryOpen || !ELEMENTS[element]) return;
@@ -73,6 +76,15 @@ function activateButton(action) {
     state.player.element = element;
     state.player.upgrades = createUpgrades(element);
     state.savedUpgrades = { ...state.player.upgrades };
+    if (IS_PREVIEW && state.jumpToBoss) {
+      state.stage = BOSS_STAGE;
+      state.player.level = MAX_PLAYER_LEVEL;
+      state.savedLevel = MAX_PLAYER_LEVEL;
+      state.player.xp = 0;
+      state.savedXp = 0;
+      state.skillPoints = MAX_PLAYER_LEVEL;
+      startStage(state);
+    }
     activateButton('resume');
   } else if (action === 'upgrade') {
     if ((state.ready && state.element) || state.paused) state.upgradeOpen = true;
