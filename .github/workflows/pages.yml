@@ -30,6 +30,14 @@ jobs:
           ref: preview
           path: _site/preview
 
+      - name: Bust browser cache
+        run: |
+          V="${GITHUB_SHA::7}"
+          for dir in _site _site/preview; do
+            sed -i "s|styles\.css|styles.css?v=$V|g; s|src/game\.js|src/game.js?v=$V|g" "$dir/index.html"
+            sed -i "s|from '\(\./[^']*\.js\)'|from '\1?v=$V'|g" "$dir"/src/*.js
+          done
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
