@@ -1,5 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
-import { getCanvasButtons, getDirectionControlAt } from './ui.js';
+import { getCanvasButtons, getDirectionControlAt, isPointInButton } from './ui.js';
 
 const keyDirections = {
   ArrowUp: 'up', w: 'up', W: 'up',
@@ -18,10 +18,7 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     const screenX = (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width;
     const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
     // Buttons may declare a larger `hit` area than they draw (e.g. the pause icon at the edge).
-    const button = getCanvasButtons(getState()).find(candidate => {
-      const { x, y, width, height } = candidate.hit ?? candidate;
-      return screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height;
-    });
+    const button = getCanvasButtons(getState()).find(candidate => isPointInButton(candidate, screenX, screenY));
     if (button) {
       onButton(button.action);
       return;

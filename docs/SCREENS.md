@@ -9,7 +9,7 @@ moves between them, and which state each transition changes.
 
 | Screen | What is shown | World | Buttons / keys |
 |---|---|---|---|
-| **START** | Opaque menu, logo; a new run offers FIRE, ICE, and LIGHTNING symbol buttons; once a run has started, a caption under START / RESUME with its element, stage, monsters defeated and deaths; after clearing a stage also "STAGE N CLEAR!" under the logo | frozen | choose magic (click / tap or 1–3) for a new run; START NEXT LEVEL / RESUME (Enter / Space), UPGRADE, MONSTER LIBRARY (L); RESTART GAME once a run has started |
+| **START** | Opaque menu, logo; a new run offers FIRE, ICE, and LIGHTNING in a three-sector circle (without UPGRADE or MONSTER LIBRARY); once a run has started, a caption under START / RESUME with its element, stage, monsters defeated and deaths; after clearing a stage also "STAGE N CLEAR!" under the logo | frozen | choose magic (click / tap or 1–3) for a new run; once a run has started: START NEXT LEVEL / RESUME (Enter / Space), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
 | **GAME** | Arena, top status bar (hearts, element/stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
 | **PAUSE** | Opaque menu, logo, caption under RESUME with stage, monsters defeated and deaths | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |

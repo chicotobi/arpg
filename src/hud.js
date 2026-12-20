@@ -240,7 +240,7 @@ function drawOverlay(ctx, state) {
       const element = ELEMENTS[state.element]?.label ?? 'FIRE';
       text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
     }
-    if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 8, '#ffe45c');
+    if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 16, '#ffe45c');
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 

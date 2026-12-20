@@ -75,12 +75,12 @@ function activateButton(action) {
     state.savedUpgrades = { ...state.player.upgrades };
     activateButton('resume');
   } else if (action === 'upgrade') {
-    if (state.ready || state.paused) state.upgradeOpen = true;
+    if ((state.ready && state.element) || state.paused) state.upgradeOpen = true;
   } else if (action === 'upgradeBack') {
     state.upgradeOpen = false;
   } else if (action === 'library') {
     const finalVictory = state.levelComplete && state.stage >= MAX_STAGE && !state.defeated;
-    if (state.ready || state.paused || finalVictory) state.libraryOpen = true;
+    if ((state.ready && state.element) || state.paused || finalVictory) state.libraryOpen = true;
   } else if (action === 'back') {
     state.libraryOpen = false;
   } else if (action === 'restart') {
