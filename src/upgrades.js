@@ -49,13 +49,13 @@ export function fireballCooldown(rank) { return 0.5 - 0.1 * rank; }
 export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; }
 export function iceChillDuration(rank) { return 1.5 + 0.5 * rank; }
 export function icePierce(rank) { return rank; }
-export function iceCooldown(rank) { return 0.7 - 0.1 * rank; }
-export function iceDamage(rank) { return 3 + rank; }
-export function iceFrostbiteBonus(rank) { return 0.2 * rank; }
-export function lightningRange(rank) { return 220 + 35 * rank; }
-export function lightningJumps(rank) { return 2 + rank; }
-export function lightningCooldown(rank) { return 1.1 - 0.15 * rank; }
-export function lightningDamage(rank) { return 4 + 2 * rank; }
+export function iceCooldown(rank) { return 0.8 - 0.1 * rank; }
+export function iceDamage(rank) { return Math.round((1.2 + 0.4 * rank) * 10) / 10; }
+export function iceFrostbiteBonus(rank) { return 0.25 * rank; }
+export function lightningRange(rank) { return 110 + 25 * rank; }
+export function lightningJumps(rank) { return 1 + rank; }
+export function lightningCooldown(rank) { return 1.2 - 0.15 * rank; }
+export function lightningDamage(rank) { return 2 + rank; }
 
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;

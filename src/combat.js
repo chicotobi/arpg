@@ -14,11 +14,11 @@ const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
 const ICE_SPEED = 125;
 const ICE_LIFETIME = 0.95;
-const ICE_BOSS_DAMAGE_MULTIPLIER = 1.75;
+const ICE_BOSS_DAMAGE_MULTIPLIER = 1.0;
 const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
-const LIGHTNING_BOSS_DAMAGE_MULTIPLIER = 1.75;
-const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.6;
+const LIGHTNING_BOSS_DAMAGE_MULTIPLIER = 1.0;
+const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.7;
 
 export function castSpell(state, targetX, targetY) {
   if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
