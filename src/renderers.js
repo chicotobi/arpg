@@ -40,7 +40,7 @@ export function drawStone(ctx, stone) {
 export function drawMonster(ctx, monster) {
   const { x, y } = monster;
   const level = Number.isInteger(monster.level) && monster.level > 0 ? monster.level : 1;
-  const hue = (135 + (level - 1) * 47) % 360;
+  const hue = (135 + (level - 1) * 47 + (monster.isBoss ? (monster.colorPhase ?? 0) : 0)) % 360;
   const colors = [
     `hsl(${hue}, 55%, 27%)`,
     `hsl(${hue}, 55%, 40%)`,

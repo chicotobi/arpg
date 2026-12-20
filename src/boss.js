@@ -45,6 +45,9 @@ export function updateBosses(state, dt, canAct) {
     boss.x = WORLD_WIDTH / 2 + Math.sin(boss.movementTime) * (WORLD_WIDTH * 0.28);
     boss.y = WORLD_HEIGHT / 2 + Math.sin(boss.movementTime * 2) * (WORLD_HEIGHT * 0.18);
     clampToArena(boss);
+    const healthRatio = boss.hp / boss.maxHp;
+    const colorSpeed = healthRatio > 0.5 ? 25 : healthRatio > 0.25 ? 90 : 180;
+    boss.colorPhase = ((boss.colorPhase ?? 0) + dt * colorSpeed) % 360;
 
     boss.fireballTimer -= dt;
     if (boss.fireballTimer <= 0) {

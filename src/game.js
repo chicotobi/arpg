@@ -83,6 +83,9 @@ function activateButton(action) {
       state.player.xp = 0;
       state.savedXp = 0;
       state.skillPoints = MAX_PLAYER_LEVEL;
+      state.player.maxHealth = 10;
+      state.player.health = 10;
+      state.savedMaxHealth = 10;
       startStage(state);
     }
     activateButton('resume');
