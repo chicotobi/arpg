@@ -19,9 +19,9 @@ moves between them, and which state each transition changes.
 
 Fire shoots aimed spread projectiles, ice shoots aimed shards that slow and can
 pierce; repeated hits on chilled targets deal bonus damage, and ice deals extra
-damage to the boss while slowing its movement less. Lightning prefers the boss
-for its first strike when in range, then jumps to nearby enemies for reduced
-damage. Its primary damage and range improve with upgrades. The boss always
+damage to the boss while slowing its movement less. Lightning shoots aimed
+bolts that jump from the hit enemy to nearby enemies for reduced damage. Its
+primary damage, range, and jumps improve with upgrades. The boss always
 uses fire magic. Each element has its own four upgrade choices, while skillpoint
 progression is shared. The heart container is part of GAME: after the last
 monster of stages 1–7 dies
