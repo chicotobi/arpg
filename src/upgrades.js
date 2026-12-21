@@ -52,6 +52,16 @@ export function lightningJumps(rank) { return 1 + rank; }
 export function lightningCooldown(rank) { return 1.2 - 0.15 * rank; }
 export function lightningDamage(rank) { return 2 + rank; }
 
+export function getSpellStats(element, u) {
+  if (element === 'fire') {
+    return { count: fireballCount(u.number), speed: 145, damage: fireballDamage(u.damage), range: fireballRange(u.range), cooldown: fireballCooldown(u.cooldown) };
+  }
+  if (element === 'ice') {
+    return { count: 1, speed: 125, damage: iceDamage(u.frost), range: 120, cooldown: iceCooldown(u.cooldown), hitsRemaining: icePierce(u.pierce) + 1, hitEnemies: true, chillDuration: iceChillDuration(u.chill) };
+  }
+  return { count: 1, speed: 200, damage: lightningDamage(u.damage), range: lightningRange(u.range), cooldown: lightningCooldown(u.cooldown), jumps: lightningJumps(u.jumps) };
+}
+
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;
 }

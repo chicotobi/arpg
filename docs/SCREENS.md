@@ -18,8 +18,8 @@ moves between them, and which state each transition changes.
 | **VICTORY** | Opaque screen, "CONGRATULATIONS!", deaths, monsters defeated | frozen | RESTART GAME, MONSTER LIBRARY |
 
 Fire shoots aimed spread projectiles, ice shoots aimed shards that slow and can
-pierce; repeated hits on chilled targets deal bonus damage, and ice deals extra
-damage to the boss while slowing its movement less. Lightning shoots aimed
+pierce; repeated hits on chilled targets deal bonus damage, while slowing the
+boss's movement less. Lightning shoots aimed
 bolts that jump from the hit enemy to nearby enemies for reduced damage. Its
 primary damage, range, and jumps improve with upgrades. The boss always
 uses fire magic. Each element has its own four upgrade choices, while skillpoint
@@ -99,10 +99,10 @@ stateDiagram-v2
 | PAUSE / START (run started) | RESTART GAME | START (stage 1) | `resetRun(state, 1)` — new run and clear element choice |
 | UPGRADE | BACK / Esc | PAUSE / START | `upgradeOpen = false`; skillpoints are preserved |
 | GAME | monster killed | GAME | `score++`, `discoveredMonsters.add(level)`, XP gained |
-| GAME | XP reaches the next level | GAME | `player.level++`, `player.xp -= needed`, `skillPoints++`, `savedLevel`, `savedXp` |
-| UPGRADE | choice | UPGRADE | `player.upgrades[key]++`, `savedUpgrades`, `skillPoints--` |
+| GAME | XP reaches the next level | GAME | `player.level++`, `player.xp -= needed`, `skillPoints++` |
+| UPGRADE | choice | UPGRADE | `player.upgrades[key]++`, `skillPoints--` |
 | GAME | last monster killed (stages 1–7) | GAME + heart | `heartContainer = { x, y }` |
-| GAME | heart collected (stages 1–7) | START | `player.maxHealth++`, `savedMaxHealth`, `heartContainer = null`, `advanceLevel()`: `stage++`, `nextLevelReady = true`, `startStage()`; primary action is START NEXT LEVEL |
+| GAME | heart collected (stages 1–7) | START | `player.maxHealth++`, `heartContainer = null`, `advanceLevel()`: `stage++`, `nextLevelReady = true`, `startStage()`; primary action is START NEXT LEVEL |
 | GAME | boss defeated (stage 8) | VICTORY | all monsters added to `discoveredMonsters`, `levelComplete = true` |
 | GAME | health 0 | GAME OVER | `defeated = true`, `deaths++` |
 | GAME OVER | PLAY AGAIN | START | `resetRun(state, stage, { keepProgress: true })` — retry with the current element |
@@ -128,7 +128,7 @@ stateDiagram-v2
 | Frame | `lastTime`, `cameraX/Y`, held directions (input) | every frame / `input.clear()` |
 | Stage | `monsters`, `projectiles`, `lightningArcs`, `enemyFireballs`, `spellCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
 | Attempt | `player.health`, `defeated`, `levelComplete` | `resetRun()` |
-| Run | `element`, `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `skillPoints`, `score`, `deaths`, `discoveredMonsters`, `runStarted` | `resetRun()` without `keepProgress` |
+| Run | `element`, `player.level/xp/upgrades/maxHealth`, `skillPoints`, `score`, `deaths`, `discoveredMonsters`, `runStarted` | `resetRun()` without `keepProgress` |
 
 ## Screen flags
 

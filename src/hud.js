@@ -209,7 +209,8 @@ const text = (ctx, value, x, y, color = HUD_LIGHT, { align = 'center', scale = 1
   drawPixelText(ctx, value, x, y, { color, align, scale, shadow: HUD_DARK });
 
 function drawOverlay(ctx, state) {
-  if (state.libraryOpen) {
+  const screen = getScreen(state);
+  if (screen === 'library') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, 'MONSTER LIBRARY', VIEW_WIDTH / 2, 8, '#ffe45c', { scale: 2 });
     text(ctx, 'DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 24);
@@ -225,7 +226,7 @@ function drawOverlay(ctx, state) {
     return;
   }
 
-  if (state.ready || state.paused) {
+  if (screen === 'start' || screen === 'pause') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     if (LOGO.complete && LOGO.naturalWidth > 0) {
       ctx.drawImage(LOGO, 8, 12, 144, 108);
@@ -244,14 +245,14 @@ function drawOverlay(ctx, state) {
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
-  if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !state.upgradeOpen) {
+  if (screen === 'game' && state.heartContainer) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.88)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
     ctx.fillStyle = HUD_DARK; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 37, 124, 1);
     text(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46);
   }
 
   // levelComplete is only set after the boss, so it always means victory.
-  if (state.defeated || state.levelComplete) {
+  if (screen === 'gameover' || screen === 'victory') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
     text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);

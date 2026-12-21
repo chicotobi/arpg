@@ -36,6 +36,7 @@ function fireEightWays(boss) {
 }
 
 export function updateBosses(state, dt) {
+  const spawned = [];
   for (const boss of state.monsters) {
     if (!boss.isBoss) continue;
 
@@ -55,8 +56,9 @@ export function updateBosses(state, dt) {
 
     boss.minionTimer -= dt;
     if (boss.minionTimer <= 0) {
-      state.monsters.push(...spawnMinions(boss));
+      spawned.push(...spawnMinions(boss));
       boss.minionTimer = BOSS_MINION_INTERVAL;
     }
   }
+  if (spawned.length) state.monsters.push(...spawned);
 }

@@ -2,57 +2,23 @@ import { BOSS_STAGE, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from 
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
-import {
-  fireballCooldown, fireballCount, fireballDamage, fireballRange,
-  iceChillDuration, iceCooldown, iceDamage, iceFrostbiteBonus, icePierce,
-  lightningCooldown, lightningDamage, lightningJumps, lightningRange,
-} from './upgrades.js';
+import { getSpellStats, iceFrostbiteBonus } from './upgrades.js';
 import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
-const FIREBALL_SPEED = 145;
-const ICE_SPEED = 125;
-const ICE_RANGE = 120;
-const LIGHTNING_SPEED = 200;
 const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
 const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.7;
 
-const SPELLS = {
-  fire: u => ({
-    count: fireballCount(u.number),
-    speed: FIREBALL_SPEED,
-    damage: fireballDamage(u.damage),
-    range: fireballRange(u.range),
-    cooldown: fireballCooldown(u.cooldown),
-  }),
-  ice: u => ({
-    count: 1,
-    speed: ICE_SPEED,
-    damage: iceDamage(u.frost),
-    range: ICE_RANGE,
-    cooldown: iceCooldown(u.cooldown),
-    hitsRemaining: icePierce(u.pierce) + 1,
-    hitEnemies: true,
-    chillDuration: iceChillDuration(u.chill),
-  }),
-  lightning: u => ({
-    count: 1,
-    speed: LIGHTNING_SPEED,
-    damage: lightningDamage(u.damage),
-    range: lightningRange(u.range),
-    cooldown: lightningCooldown(u.cooldown),
-    jumps: lightningJumps(u.jumps),
-  }),
-};
+const isInBounds = (b) => b.x > -8 && b.x < WORLD_WIDTH + 8 && b.y > -8 && b.y < WORLD_HEIGHT + 8;
 
 export function castSpell(state, targetX, targetY) {
   if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
   const aimAngle = Math.atan2(targetY - state.player.y, targetX - state.player.x);
   const element = state.element;
-  const { count, speed, cooldown, hitEnemies, ...spec } = SPELLS[element](state.player.upgrades);
+  const { count, speed, cooldown, hitEnemies, ...spec } = getSpellStats(element, state.player.upgrades);
 
   for (let i = 0; i < count; i++) {
     const spread = count === 1 ? 0 : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (count - 1);
@@ -174,7 +140,7 @@ function updateEnemyFireballs(state, dt) {
     }
   }
   state.enemyFireballs = state.enemyFireballs.filter(ball =>
-    ball.life > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
+    ball.life > 0 && isInBounds(ball),
   );
 }
 
@@ -209,7 +175,7 @@ export function updateCombat(state, dt, heldDirections) {
     updateProjectiles(state, dt);
     state.monsters = state.monsters.filter(monster => monster.hp > 0);
     state.projectiles = state.projectiles.filter(ball =>
-      ball.range > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
+      ball.range > 0 && isInBounds(ball),
     );
     if (state.stage === BOSS_STAGE && !state.monsters.some(monster => monster.isBoss)) {
       state.monsters = [];

@@ -1,5 +1,6 @@
 import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
+import { getScreen } from './progression.js';
 import { ELEMENT_KEYS } from './upgrades.js';
 
 const BUTTON_HEIGHT = 26;
@@ -58,14 +59,15 @@ function elementButton(element, index) {
 }
 
 export function getCanvasButtons(state) {
-  if (state.libraryOpen) return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
-  if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
-  if (state.defeated) return [centeredButton('PLAY AGAIN', 'action', 112)];
+  const screen = getScreen(state);
+  if (screen === 'library') return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
+  if (screen === 'upgrade') return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
+  if (screen === 'gameover') return [centeredButton('PLAY AGAIN', 'action', 112)];
   // levelComplete is only set when the boss is defeated (victory).
-  if (state.levelComplete) {
+  if (screen === 'victory') {
     return [centeredButton('RESTART GAME', 'action', 100), centeredButton('MONSTER LIBRARY', 'library', 136, 'blue')];
   }
-  if (state.ready || state.paused) {
+  if (screen === 'start' || screen === 'pause') {
     const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
     const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
     if (state.ready && !state.element) {
