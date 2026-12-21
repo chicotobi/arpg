@@ -1,7 +1,7 @@
 import { castSpell, updateCombat } from './combat.js';
 import { BOSS_STAGE, IS_PREVIEW } from './constants.js';
 import { drawHud } from './hud.js';
-import { createGameState, MAX_PLAYER_LEVEL, MAX_STAGE, resetRun, startStage } from './progression.js';
+import { createGameState, getScreen, MAX_PLAYER_LEVEL, resetRun, startStage } from './progression.js';
 import { createInput } from './input.js';
 import { ELEMENTS, applyUpgrade, choiceAt, createUpgrades, getUpgrades } from './upgrades.js';
 import { createWorld, drawWorld } from './world.js';
@@ -35,8 +35,8 @@ const input = createInput({
   canvas,
   getCamera: () => ({ x: state.cameraX, y: state.cameraY }),
   getState: () => state,
-  canCast: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen && !state.heartContainer,
-  canMove: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen,
+  canCast: () => getScreen(state) === 'game' && !state.heartContainer,
+  canMove: () => getScreen(state) === 'game',
   isChoosing: () => state.skillPoints > 0 && state.upgradeOpen && !state.defeated,
   onChoose: ({ index, screenX, screenY }) => {
     const choice = index ?? choiceAt(screenX, screenY, state.element);
@@ -75,17 +75,13 @@ function activateButton(action) {
     state.element = element;
     state.player.element = element;
     state.player.upgrades = createUpgrades(element);
-    state.savedUpgrades = { ...state.player.upgrades };
     if (IS_PREVIEW && state.jumpToBoss) {
       state.stage = BOSS_STAGE;
       state.player.level = MAX_PLAYER_LEVEL;
-      state.savedLevel = MAX_PLAYER_LEVEL;
       state.player.xp = 0;
-      state.savedXp = 0;
       state.skillPoints = MAX_PLAYER_LEVEL;
       state.player.maxHealth = 10;
       state.player.health = 10;
-      state.savedMaxHealth = 10;
       startStage(state);
     }
     activateButton('resume');
@@ -94,7 +90,7 @@ function activateButton(action) {
   } else if (action === 'upgradeBack') {
     state.upgradeOpen = false;
   } else if (action === 'library') {
-    const finalVictory = state.levelComplete && state.stage >= MAX_STAGE && !state.defeated;
+    const finalVictory = state.levelComplete && state.stage >= BOSS_STAGE && !state.defeated;
     if ((state.ready && state.element) || state.paused || finalVictory) state.libraryOpen = true;
   } else if (action === 'back') {
     state.libraryOpen = false;
@@ -111,7 +107,11 @@ function activateButton(action) {
   }
 }
 
+let lastLabelKey = '';
 function updateCanvasLabel() {
+  const key = `${getScreen(state)}:${state.element}:${state.nextLevelReady}:${state.runStarted}:${state.jumpToBoss}`;
+  if (key === lastLabelKey) return;
+  lastLabelKey = key;
   const actions = getCanvasButtons(state).map(({ label, ariaLabel }) => ariaLabel ?? label);
   const actionDescription = actions.length ? ` On-screen actions: ${actions.join(', ')}.` : '';
   const choiceDescription = state.ready && !state.element && !state.upgradeOpen && !state.libraryOpen ? ' Press 1, 2, or 3 to choose magic.' : '';
@@ -124,7 +124,7 @@ function frame(now) {
   state.lastTime = now;
   updateCanvasLabel();
   updateCombat(state, dt, input.heldDirections);
-  drawWorld(ctx, state, world);
+  if (getScreen(state) === 'game') drawWorld(ctx, state, world);
   drawHud(ctx, state, world, input.heldDirections);
   requestAnimationFrame(frame);
 }

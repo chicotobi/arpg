@@ -1,10 +1,9 @@
-import { BOSS_STAGE, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, PLAYER_START_X, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { clampToArena } from './world.js';
 
 const CONTACT_RANGE = 15;
 const HIT_RADIUS = 12;
 const HIT_COOLDOWN = 0.12;
-const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
 const BOSS_HEALTH = 800;
@@ -18,7 +17,7 @@ export function createEnemy(level) {
 }
 
 function createBoss() {
-  const boss = createEnemy(8);
+  const boss = createEnemy(BOSS_STAGE);
   boss.hp = BOSS_HEALTH;
   boss.maxHp = BOSS_HEALTH;
   boss.x = WORLD_WIDTH / 2;

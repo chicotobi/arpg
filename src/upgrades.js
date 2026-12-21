@@ -59,7 +59,6 @@ export function canUpgrade(upgrades, key) {
 export function applyUpgrade(state, key) {
   if (state.skillPoints <= 0 || !canUpgrade(state.player.upgrades, key)) return false;
   state.player.upgrades[key]++;
-  state.savedUpgrades = { ...state.player.upgrades };
   state.skillPoints--;
   return true;
 }

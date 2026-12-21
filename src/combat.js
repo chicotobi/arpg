@@ -1,7 +1,7 @@
 import { BOSS_STAGE, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
-import { advanceLevel, gainXp } from './progression.js';
+import { advanceLevel, gainXp, getScreen } from './progression.js';
 import {
   fireballCooldown, fireballCount, fireballDamage, fireballRange,
   iceChillDuration, iceCooldown, iceDamage, iceFrostbiteBonus, icePierce,
@@ -192,13 +192,12 @@ function collectHeartContainer(state) {
 
   state.player.maxHealth = (state.player.maxHealth ?? HEALTH_MAX) + 1;
   state.player.health = state.player.maxHealth;
-  state.savedMaxHealth = state.player.maxHealth;
   state.heartContainer = null;
   advanceLevel(state);
 }
 
 export function updateCombat(state, dt, heldDirections) {
-  if (state.defeated || state.levelComplete || state.ready || state.paused || state.libraryOpen) return;
+  if (getScreen(state) !== 'game') return;
 
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);

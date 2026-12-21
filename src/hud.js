@@ -1,5 +1,5 @@
 import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
+import { MAX_PLAYER_LEVEL, getScreen, xpNeededForLevel } from './progression.js';
 import { ELEMENTS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
@@ -294,20 +294,17 @@ function drawUpgradeChoice(ctx, state) {
 }
 
 export function drawHud(ctx, state, world, heldDirections) {
+  const screen = getScreen(state);
   const buttons = getCanvasButtons(state);
-  if (state.libraryOpen) {
-    drawOverlay(ctx, state);
-    buttons.forEach(button => drawCanvasButton(ctx, button));
-    return;
-  }
-  if (state.element) {
+  if (screen === 'game') {
     drawStatus(ctx, state);
     drawMinimap(ctx, state, world, groundPalette(state.stage));
-  }
-  drawOverlay(ctx, state);
-  if (!state.defeated && state.upgradeOpen) drawUpgradeChoice(ctx, state);
-  buttons.forEach(button => drawCanvasButton(ctx, button));
-  if (!state.ready && !state.paused && !state.defeated && !state.levelComplete) {
+    drawOverlay(ctx, state);
+    buttons.forEach(button => drawCanvasButton(ctx, button));
     drawDirectionControls(ctx, heldDirections);
+    return;
   }
+  if (screen === 'upgrade') drawUpgradeChoice(ctx, state);
+  else drawOverlay(ctx, state);
+  buttons.forEach(button => drawCanvasButton(ctx, button));
 }
