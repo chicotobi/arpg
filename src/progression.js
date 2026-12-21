@@ -1,11 +1,18 @@
-import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, HEALTH_MAX, PLAYER_START_X, WORLD_HEIGHT } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
-import { createUpgrades } from './upgrades.js';
 
-export const MAX_STAGE = BOSS_STAGE;
 export const MAX_PLAYER_LEVEL = 12;
-const PLAYER_START_X = 48;
+
+export function getScreen(state) {
+  if (state.libraryOpen) return 'library';
+  if (state.upgradeOpen) return 'upgrade';
+  if (state.defeated) return 'gameover';
+  if (state.levelComplete) return 'victory';
+  if (state.ready) return 'start';
+  if (state.paused) return 'pause';
+  return 'game';
+}
 
 export function xpNeededForLevel(level) {
   return level >= MAX_PLAYER_LEVEL ? Infinity : 10 * (level + 1);
@@ -15,7 +22,7 @@ export function createGameState() {
   return {
     player: null,
     monsters: [],
-    fireballs: [],
+    projectiles: [],
     lightningArcs: [],
     enemyFireballs: [],
     spellCooldown: 0,
@@ -35,11 +42,6 @@ export function createGameState() {
     deaths: 0,
     cameraX: 0,
     cameraY: 0,
-    // Progression persists through a retry after defeat; a new run resets it.
-    savedLevel: 0,
-    savedXp: 0,
-    savedMaxHealth: HEALTH_MAX,
-    savedUpgrades: createUpgrades(),
     skillPoints: 0,
     // Set by the first START of a run; a new run clears it. Gates the menu caption and RESTART GAME.
     runStarted: false,
@@ -48,7 +50,7 @@ export function createGameState() {
 }
 
 export function startStage(state, showReady = true) {
-  state.fireballs = [];
+  state.projectiles = [];
   state.lightningArcs = [];
   state.enemyFireballs = [];
   state.spellCooldown = 0;
@@ -68,10 +70,6 @@ export function startStage(state, showReady = true) {
 // A retry after defeat (keepProgress) restarts the stage with everything kept.
 export function resetRun(state, stage = state.stage, { keepProgress = false } = {}) {
   if (!keepProgress) {
-    state.savedLevel = 0;
-    state.savedXp = 0;
-    state.savedMaxHealth = HEALTH_MAX;
-    state.savedUpgrades = createUpgrades();
     state.skillPoints = 0;
     state.score = 0;
     state.deaths = 0;
@@ -79,8 +77,12 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.runStarted = false;
     state.element = null;
   }
-  const maxHealth = state.savedMaxHealth;
-  state.player = { x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0, level: state.savedLevel, xp: state.savedXp, element: state.element, upgrades: { ...state.savedUpgrades } };
+  const prev = keepProgress ? state.player : null;
+  const maxHealth = prev ? prev.maxHealth : HEALTH_MAX;
+  state.player = {
+    x: PLAYER_START_X, y: WORLD_HEIGHT / 2, health: maxHealth, maxHealth, hurtTimer: 0,
+    level: prev ? prev.level : 0, xp: prev ? prev.xp : 0, element: state.element, upgrades: prev ? { ...prev.upgrades } : {},
+  };
   state.stage = stage;
   state.nextLevelReady = false;
   state.defeated = false;
@@ -90,7 +92,7 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
 
 // Called when the heart container is collected: go straight to the next stage's ready menu.
 export function advanceLevel(state) {
-  if (state.defeated || state.stage >= MAX_STAGE) return false;
+  if (state.defeated || state.stage >= BOSS_STAGE) return false;
   state.stage++;
   state.nextLevelReady = true;
   startStage(state);
@@ -101,7 +103,6 @@ export function gainXp(state, amount) {
   state.player.xp += amount;
   if (state.player.level >= MAX_PLAYER_LEVEL) {
     state.player.xp = 0;
-    state.savedXp = 0;
     return;
   }
   let xpNeeded = xpNeededForLevel(state.player.level);
@@ -111,6 +112,4 @@ export function gainXp(state, amount) {
     state.skillPoints++;
     xpNeeded = xpNeededForLevel(state.player.level);
   }
-  state.savedLevel = state.player.level;
-  state.savedXp = state.player.xp;
 }

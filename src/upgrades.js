@@ -1,20 +1,12 @@
-import { FIREBALL_SPEED } from './constants.js';
-
 // Element upgrades chosen on level up. Each one can be taken at most MAX_UPGRADE_RANK times.
 export const MAX_UPGRADE_RANK = 3;
 
 const FIRE_UPGRADES = [
-  { key: 'range', label: 'RANGE', describe: rank => `${Math.round(fireballLifetime(rank) * FIREBALL_SPEED)} PX` },
+  { key: 'range', label: 'RANGE', describe: rank => `${fireballRange(rank)} PX` },
   { key: 'number', label: 'NUMBER', describe: rank => `${fireballCount(rank)} BALLS` },
   { key: 'cooldown', label: 'COOLDOWN', describe: rank => `${fireballCooldown(rank).toFixed(2)} S` },
   { key: 'damage', label: 'DAMAGE', describe: rank => `${fireballDamage(rank)} DMG` },
 ];
-
-export const ELEMENTS = {
-  fire: { label: 'FIRE', color: '#ff832e' },
-  ice: { label: 'ICE', color: '#65dcff' },
-  lightning: { label: 'LIGHTNING', color: '#ffe45c' },
-};
 
 const ICE_UPGRADES = [
   { key: 'chill', label: 'CHILL', describe: rank => `${iceChillDuration(rank).toFixed(1)} S SLOW` },
@@ -30,20 +22,23 @@ const LIGHTNING_UPGRADES = [
   { key: 'damage', label: 'VOLTAGE', describe: rank => `${lightningDamage(rank)} DMG` },
 ];
 
-export function getUpgrades(element = 'fire') {
-  if (element === 'ice') return ICE_UPGRADES;
-  if (element === 'lightning') return LIGHTNING_UPGRADES;
-  return FIRE_UPGRADES;
+export const ELEMENTS = {
+  fire: { label: 'FIRE', color: '#ff832e', upgrades: FIRE_UPGRADES },
+  ice: { label: 'ICE', color: '#65dcff', upgrades: ICE_UPGRADES },
+  lightning: { label: 'LIGHTNING', color: '#ffe45c', upgrades: LIGHTNING_UPGRADES },
+};
+
+export const ELEMENT_KEYS = Object.keys(ELEMENTS);
+
+export function getUpgrades(element) {
+  return ELEMENTS[element].upgrades;
 }
 
-export function createUpgrades(element = 'fire') {
-  if (element === 'ice') return { chill: 0, pierce: 0, cooldown: 0, frost: 0 };
-  if (element === 'lightning') return { range: 0, jumps: 0, cooldown: 0, damage: 0 };
-  return { range: 0, number: 0, cooldown: 0, damage: 0 };
+export function createUpgrades(element) {
+  return Object.fromEntries(getUpgrades(element).map(({ key }) => [key, 0]));
 }
 
-// Lifetime scales range, since fireball speed stays constant.
-export function fireballLifetime(rank) { return 0.8 * (1 + 0.35 * rank); }
+export function fireballRange(rank) { return 116 + 40 * rank; }
 export function fireballCount(rank) { return 1 + 2 * rank; }
 export function fireballCooldown(rank) { return 0.5 - 0.1 * rank; }
 export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; }
@@ -57,6 +52,16 @@ export function lightningJumps(rank) { return 1 + rank; }
 export function lightningCooldown(rank) { return 1.2 - 0.15 * rank; }
 export function lightningDamage(rank) { return 2 + rank; }
 
+export function getSpellStats(element, u) {
+  if (element === 'fire') {
+    return { count: fireballCount(u.number), speed: 145, damage: fireballDamage(u.damage), range: fireballRange(u.range), cooldown: fireballCooldown(u.cooldown) };
+  }
+  if (element === 'ice') {
+    return { count: 1, speed: 125, damage: iceDamage(u.frost), range: 120, cooldown: iceCooldown(u.cooldown), hitsRemaining: icePierce(u.pierce) + 1, hitEnemies: true, chillDuration: iceChillDuration(u.chill) };
+  }
+  return { count: 1, speed: 200, damage: lightningDamage(u.damage), range: lightningRange(u.range), cooldown: lightningCooldown(u.cooldown), jumps: lightningJumps(u.jumps) };
+}
+
 export function canUpgrade(upgrades, key) {
   return upgrades[key] < MAX_UPGRADE_RANK;
 }
@@ -64,7 +69,6 @@ export function canUpgrade(upgrades, key) {
 export function applyUpgrade(state, key) {
   if (state.skillPoints <= 0 || !canUpgrade(state.player.upgrades, key)) return false;
   state.player.upgrades[key]++;
-  state.savedUpgrades = { ...state.player.upgrades };
   state.skillPoints--;
   return true;
 }
@@ -77,8 +81,8 @@ export function choiceRect(index) {
   return { x, y: y + index * (height + gap), width, height };
 }
 
-export function choiceAt(screenX, screenY) {
-  return FIRE_UPGRADES.findIndex((_, index) => {
+export function choiceAt(screenX, screenY, element) {
+  return getUpgrades(element).findIndex((_, index) => {
     const r = choiceRect(index);
     return screenX >= r.x && screenX < r.x + r.width && screenY >= r.y && screenY < r.y + r.height;
   });

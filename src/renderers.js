@@ -100,6 +100,20 @@ export function drawIceShard(ctx, shard) {
   ctx.fillRect(x - 3, y - 2, 6, 2);
 }
 
+export function drawLightningBolt(ctx, bolt) {
+  const { x, y } = bolt;
+  ctx.fillStyle = '#ffe45c';
+  ctx.fillRect(x - 1, y - 5, 4, 2);
+  ctx.fillRect(x - 3, y - 3, 4, 2);
+  ctx.fillRect(x - 1, y - 1, 5, 2);
+  ctx.fillRect(x - 2, y + 1, 4, 2);
+  ctx.fillRect(x - 3, y + 3, 3, 2);
+  ctx.fillStyle = '#fff4d6';
+  ctx.fillRect(x - 1, y - 3, 2, 2);
+  ctx.fillRect(x, y - 1, 2, 2);
+  ctx.fillRect(x - 1, y + 1, 2, 2);
+}
+
 export function drawLightningArc(ctx, arc) {
   const steps = 6;
   const dx = (arc.toX - arc.fromX) / steps;

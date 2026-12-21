@@ -1,5 +1,7 @@
-import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
+import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
+import { getScreen } from './progression.js';
+import { ELEMENT_KEYS } from './upgrades.js';
 
 const BUTTON_HEIGHT = 26;
 const LABEL_SCALE = 2;
@@ -57,22 +59,19 @@ function elementButton(element, index) {
 }
 
 export function getCanvasButtons(state) {
-  if (state.libraryOpen) return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
-  if (state.upgradeOpen) return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
-  if (state.defeated) return [centeredButton('PLAY AGAIN', 'action', 112)];
+  const screen = getScreen(state);
+  if (screen === 'library') return [centeredButton('BACK', 'back', VIEW_HEIGHT - BUTTON_HEIGHT - 6)];
+  if (screen === 'upgrade') return [{ label: 'BACK', action: 'upgradeBack', color: 'green', x: 4, y: 4, width: 56, height: 22 }];
+  if (screen === 'gameover') return [centeredButton('PLAY AGAIN', 'action', 112)];
   // levelComplete is only set when the boss is defeated (victory).
-  if (state.levelComplete) {
+  if (screen === 'victory') {
     return [centeredButton('RESTART GAME', 'action', 100), centeredButton('MONSTER LIBRARY', 'library', 136, 'blue')];
   }
-  if (state.ready || state.paused) {
+  if (screen === 'start' || screen === 'pause') {
     const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
     const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
     if (state.ready && !state.element) {
-      const buttons = [
-        elementButton('fire', 0),
-        elementButton('ice', 1),
-        elementButton('lightning', 2),
-      ];
+      const buttons = ELEMENT_KEYS.map((element, index) => elementButton(element, index));
       if (IS_PREVIEW) {
         buttons.push({
           label: 'BOSS LV12',
@@ -141,26 +140,17 @@ function outlinedText(ctx, text, x, y, scale) {
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
 }
 
+const ELEMENT_SYMBOLS = {
+  fire: ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'],
+  ice: ['1001001', '0101010', '0011100', '1110111', '0011100', '0101010', '1001001'],
+  lightning: ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'],
+};
+
 function drawElementSymbol(ctx, element, centerX, centerY, color) {
-  const fire = ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'];
-  const lightning = ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'];
-  const ice = [
-    [-5, -5], [0, -5], [5, -5],
-    [-3, -3], [0, -3], [3, -3],
-    [-1, -1], [0, -1], [1, -1],
-    [-5, 0], [-3, 0], [-1, 0], [1, 0], [3, 0], [5, 0],
-    [-1, 1], [0, 1], [1, 1],
-    [-3, 3], [0, 3], [3, 3],
-    [-5, 5], [0, 5], [5, 5],
-  ];
-  ctx.fillStyle = color;
-  if (element === 'ice') {
-    for (const [dx, dy] of ice) ctx.fillRect(centerX + dx, centerY + dy, 2, 2);
-    return;
-  }
-  const rows = element === 'fire' ? fire : lightning;
+  const rows = ELEMENT_SYMBOLS[element];
   const left = Math.round(centerX - rows[0].length / 2);
   const top = Math.round(centerY - rows.length / 2);
+  ctx.fillStyle = color;
   rows.forEach((row, py) => {
     for (let px = 0; px < row.length; px++) {
       if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
@@ -261,9 +251,6 @@ export function drawCanvasButton(ctx, button) {
     ctx.fillStyle = HUD_LIGHT;
     ctx.fillRect(left, top, 2, 8);
     ctx.fillRect(left + 5, top, 2, 8);
-  } else if (button.element) {
-    drawElementSymbol(ctx, button.element, x + w / 2, y + 11, colors.glint);
-    drawPixelText(ctx, button.label, x + w / 2, y + 25, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
   } else {
     const scale = h >= 20 ? LABEL_SCALE : 1;
     outlinedText(ctx, button.label, x + w / 2, centerY - Math.floor(5 * scale / 2) + 1, scale);

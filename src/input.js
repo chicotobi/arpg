@@ -1,5 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { getCanvasButtons, getDirectionControlAt, isPointInButton } from './ui.js';
+import { ELEMENT_KEYS } from './upgrades.js';
 
 const keyDirections = {
   ArrowUp: 'up', w: 'up', W: 'up',
@@ -52,7 +53,7 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
       return;
     }
     if (getState().ready && !getState().element && !getState().upgradeOpen && !getState().libraryOpen) {
-      const element = { '1': 'fire', '2': 'ice', '3': 'lightning' }[event.key];
+      const element = ELEMENT_KEYS[Number(event.key) - 1];
       if (element) {
         event.preventDefault();
         onButton(`choose-${element}`);

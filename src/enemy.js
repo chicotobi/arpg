@@ -1,10 +1,9 @@
-import { BOSS_STAGE, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, PLAYER_START_X, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { clampToArena } from './world.js';
 
 const CONTACT_RANGE = 15;
 const HIT_RADIUS = 12;
 const HIT_COOLDOWN = 0.12;
-const PLAYER_START_X = 48;
 const SPAWN_CLEARANCE = 12;
 const SPAWN_POSITION_ATTEMPTS = 100;
 const BOSS_HEALTH = 800;
@@ -14,11 +13,11 @@ export function createEnemy(level) {
   const speed = 20 + 10 * (level - 1);
   const aggroRange = 80 + 10 * (level - 1);
   const xp = level;
-  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hit: false, hitTimer: 0, aggro: false};
+  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, aggro: false};
 }
 
 function createBoss() {
-  const boss = createEnemy(8);
+  const boss = createEnemy(BOSS_STAGE);
   boss.hp = BOSS_HEALTH;
   boss.maxHp = BOSS_HEALTH;
   boss.x = WORLD_WIDTH / 2;
@@ -66,7 +65,7 @@ export function spawnStageEnemies(stage) {
   for (let i = 0; i < enemyCount; i++) {
     // Each stage introduces monsters up to that stage's level; earlier levels remain possible.
     const level = 1 + Math.floor(Math.random() * stage);
-    const enemy = createEnemy(level, 0, 0);
+    const enemy = createEnemy(level);
     
     const column = i % columns;
     const row = Math.floor(i / columns);
@@ -88,7 +87,7 @@ export function spawnStageEnemies(stage) {
 }
 
 // Returns true when the enemy is touching the player this frame.
-export function updateEnemy(enemy, player, dt, canAct) {
+export function updateEnemy(enemy, player, dt) {
   enemy.hitTimer = Math.max(0, enemy.hitTimer - dt);
   enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - dt);
   if (enemy.isBoss) return false;
@@ -96,7 +95,7 @@ export function updateEnemy(enemy, player, dt, canAct) {
   const dy = player.y - enemy.y;
   const distance = Math.hypot(dx, dy) || 1;
   if (!enemy.aggro && distance <= enemy.aggroRange) enemy.aggro = true;
-  if (!canAct || !enemy.aggro) return false;
+  if (!enemy.aggro) return false;
 
   const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1);
   enemy.x += dx / distance * speed * dt;

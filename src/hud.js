@@ -1,5 +1,5 @@
 import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { MAX_PLAYER_LEVEL, xpNeededForLevel } from './progression.js';
+import { MAX_PLAYER_LEVEL, getScreen, xpNeededForLevel } from './progression.js';
 import { ELEMENTS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
@@ -178,9 +178,9 @@ function drawStatus(ctx, state) {
   }
 
   const isBossStage = state.stage === BOSS_STAGE;
-  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element]?.label ?? 'FIRE'} ${state.stage}/${BOSS_STAGE - 1}`;
+  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element].label} ${state.stage}/${BOSS_STAGE - 1}`;
   drawPixelText(ctx, stageLabel, VIEW_WIDTH / 2, 5, {
-    color: isBossStage ? '#e95143' : (ELEMENTS[state.element]?.color ?? HUD_LIGHT), align: 'center', shadow: HUD_DARK,
+    color: isBossStage ? '#e95143' : ELEMENTS[state.element].color, align: 'center', shadow: HUD_DARK,
   });
 
   // Right side, leaving room for the pause icon (x=294) and its skillpoint badge to its left.
@@ -209,7 +209,8 @@ const text = (ctx, value, x, y, color = HUD_LIGHT, { align = 'center', scale = 1
   drawPixelText(ctx, value, x, y, { color, align, scale, shadow: HUD_DARK });
 
 function drawOverlay(ctx, state) {
-  if (state.libraryOpen) {
+  const screen = getScreen(state);
+  if (screen === 'library') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, 'MONSTER LIBRARY', VIEW_WIDTH / 2, 8, '#ffe45c', { scale: 2 });
     text(ctx, 'DEFEAT EACH MONSTER TO DISCOVER IT', VIEW_WIDTH / 2, 24);
@@ -225,7 +226,7 @@ function drawOverlay(ctx, state) {
     return;
   }
 
-  if (state.ready || state.paused) {
+  if (screen === 'start' || screen === 'pause') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     if (LOGO.complete && LOGO.naturalWidth > 0) {
       ctx.drawImage(LOGO, 8, 12, 144, 108);
@@ -237,21 +238,21 @@ function drawOverlay(ctx, state) {
     // Run caption under the START / RESUME button; nothing to report before a run has started.
     if (state.runStarted) {
       const stage = state.stage === BOSS_STAGE ? 'BOSS' : `ST${state.stage}/${BOSS_STAGE - 1}`;
-      const element = ELEMENTS[state.element]?.label ?? 'FIRE';
+      const element = ELEMENTS[state.element].label;
       text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
     }
     if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 16, '#ffe45c');
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
-  if (state.heartContainer && !state.defeated && !state.ready && !state.paused && !state.upgradeOpen) {
+  if (screen === 'game' && state.heartContainer) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.88)'; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 50, 124, 13);
     ctx.fillStyle = HUD_DARK; ctx.fillRect(VIEW_WIDTH / 2 - 62, VIEW_HEIGHT - 37, 124, 1);
     text(ctx, 'MOVE TO THE HEART CONTAINER', VIEW_WIDTH / 2, VIEW_HEIGHT - 46);
   }
 
   // levelComplete is only set after the boss, so it always means victory.
-  if (state.defeated || state.levelComplete) {
+  if (screen === 'gameover' || screen === 'victory') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
     text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
@@ -261,7 +262,7 @@ function drawOverlay(ctx, state) {
 function drawUpgradeChoice(ctx, state) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   const upgradeChoices = getUpgrades(state.element);
-  const element = ELEMENTS[state.element]?.label ?? 'FIRE';
+  const element = ELEMENTS[state.element].label;
   const readOnly = state.skillPoints === 0;
   text(ctx, readOnly ? `${element} UPGRADES` : `${element} SKILLPOINTS`, VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
   const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
@@ -294,18 +295,17 @@ function drawUpgradeChoice(ctx, state) {
 }
 
 export function drawHud(ctx, state, world, heldDirections) {
+  const screen = getScreen(state);
   const buttons = getCanvasButtons(state);
-  if (state.libraryOpen) {
+  if (screen === 'game') {
+    drawStatus(ctx, state);
+    drawMinimap(ctx, state, world, groundPalette(state.stage));
     drawOverlay(ctx, state);
     buttons.forEach(button => drawCanvasButton(ctx, button));
+    drawDirectionControls(ctx, heldDirections);
     return;
   }
-  drawStatus(ctx, state);
-  drawMinimap(ctx, state, world, groundPalette(state.stage));
-  drawOverlay(ctx, state);
-  if (!state.defeated && state.upgradeOpen) drawUpgradeChoice(ctx, state);
+  if (screen === 'upgrade') drawUpgradeChoice(ctx, state);
+  else drawOverlay(ctx, state);
   buttons.forEach(button => drawCanvasButton(ctx, button));
-  if (!state.ready && !state.paused && !state.defeated && !state.levelComplete) {
-    drawDirectionControls(ctx, heldDirections);
-  }
 }
