@@ -126,7 +126,7 @@ stateDiagram-v2
 | Lifetime | Variables | Reset by |
 |---|---|---|
 | Frame | `lastTime`, `cameraX/Y`, held directions (input) | every frame / `input.clear()` |
-| Stage | `monsters`, `fireballs`, `lightningArcs`, `enemyFireballs`, `spellCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
+| Stage | `monsters`, `projectiles`, `lightningArcs`, `enemyFireballs`, `spellCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
 | Attempt | `player.health`, `defeated`, `levelComplete` | `resetRun()` |
 | Run | `element`, `savedLevel/savedXp/savedUpgrades/savedMaxHealth` (copied into `player`), `skillPoints`, `score`, `deaths`, `discoveredMonsters`, `runStarted` | `resetRun()` without `keepProgress` |
 

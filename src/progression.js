@@ -15,7 +15,7 @@ export function createGameState() {
   return {
     player: null,
     monsters: [],
-    fireballs: [],
+    projectiles: [],
     lightningArcs: [],
     enemyFireballs: [],
     spellCooldown: 0,
@@ -48,7 +48,7 @@ export function createGameState() {
 }
 
 export function startStage(state, showReady = true) {
-  state.fireballs = [];
+  state.projectiles = [];
   state.lightningArcs = [];
   state.enemyFireballs = [];
   state.spellCooldown = 0;

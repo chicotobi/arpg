@@ -127,7 +127,7 @@ export function drawWorld(ctx, state, world) {
   if (player.hurtTimer <= 0 || Math.floor(player.hurtTimer * 12) % 2 === 0) {
     drawWizard(ctx, toScreen(player, state));
   }
-  for (const ball of state.fireballs) {
+  for (const ball of state.projectiles) {
     const projectile = toScreen(ball, state);
     if (ball.element === 'ice') drawIceShard(ctx, projectile);
     else if (ball.element === 'lightning') drawLightningBolt(ctx, projectile);

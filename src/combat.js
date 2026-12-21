@@ -1,4 +1,4 @@
-import { BOSS_STAGE, FIREBALL_SPEED, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp } from './progression.js';
@@ -12,6 +12,7 @@ import { centerCamera, clampToArena } from './world.js';
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
+const FIREBALL_SPEED = 145;
 const ICE_SPEED = 125;
 const ICE_RANGE = 120;
 const LIGHTNING_SPEED = 200;
@@ -29,7 +30,7 @@ export function castSpell(state, targetX, targetY) {
   const isLightning = state.element === 'lightning';
 
   if (isLightning) {
-    state.fireballs.push({
+    state.projectiles.push({
       x: state.player.x,
       y: state.player.y,
       vx: Math.cos(aimAngle) * LIGHTNING_SPEED,
@@ -54,7 +55,7 @@ export function castSpell(state, targetX, targetY) {
       ? 0
       : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (count - 1);
     const angle = aimAngle + spread;
-    state.fireballs.push({
+    state.projectiles.push({
       x: state.player.x,
       y: state.player.y,
       vx: Math.cos(angle) * speed,
@@ -125,8 +126,8 @@ function updateEnemies(state, dt) {
   }
 }
 
-function updateFireballs(state, dt) {
-  for (const ball of state.fireballs) {
+function updateProjectiles(state, dt) {
+  for (const ball of state.projectiles) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.range -= ball.speed * dt;
@@ -177,7 +178,7 @@ function collectHeartContainer(state) {
   if (state.monsters.length || state.defeated || state.stage === BOSS_STAGE) return;
 
   if (!state.heartContainer) {
-    state.fireballs = [];
+    state.projectiles = [];
     state.heartContainer = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
   }
 
@@ -202,14 +203,14 @@ export function updateCombat(state, dt, heldDirections) {
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
     updateBosses(state, dt);
-    updateFireballs(state, dt);
+    updateProjectiles(state, dt);
     state.monsters = state.monsters.filter(monster => monster.hp > 0);
-    state.fireballs = state.fireballs.filter(ball =>
+    state.projectiles = state.projectiles.filter(ball =>
       ball.range > 0 && ball.x > -8 && ball.x < WORLD_WIDTH + 8 && ball.y > -8 && ball.y < WORLD_HEIGHT + 8,
     );
     if (state.stage === BOSS_STAGE && !state.monsters.some(monster => monster.isBoss)) {
       state.monsters = [];
-      state.fireballs = [];
+      state.projectiles = [];
       state.lightningArcs = [];
       state.enemyFireballs = [];
       for (let level = 1; level <= BOSS_STAGE; level++) {
