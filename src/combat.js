@@ -20,40 +20,42 @@ const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
 const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.7;
 
+const SPELLS = {
+  fire: u => ({
+    count: fireballCount(u.number),
+    speed: FIREBALL_SPEED,
+    damage: fireballDamage(u.damage),
+    range: fireballRange(u.range),
+    cooldown: fireballCooldown(u.cooldown),
+  }),
+  ice: u => ({
+    count: 1,
+    speed: ICE_SPEED,
+    damage: iceDamage(u.frost),
+    range: ICE_RANGE,
+    cooldown: iceCooldown(u.cooldown),
+    hitsRemaining: icePierce(u.pierce) + 1,
+    hitEnemies: true,
+    chillDuration: iceChillDuration(u.chill),
+  }),
+  lightning: u => ({
+    count: 1,
+    speed: LIGHTNING_SPEED,
+    damage: lightningDamage(u.damage),
+    range: lightningRange(u.range),
+    cooldown: lightningCooldown(u.cooldown),
+    jumps: lightningJumps(u.jumps),
+  }),
+};
+
 export function castSpell(state, targetX, targetY) {
   if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
-  const dx = targetX - state.player.x;
-  const dy = targetY - state.player.y;
-  const aimAngle = Math.atan2(dy, dx);
-  const { upgrades } = state.player;
-  const isIce = state.element === 'ice';
-  const isLightning = state.element === 'lightning';
-
-  if (isLightning) {
-    state.projectiles.push({
-      x: state.player.x,
-      y: state.player.y,
-      vx: Math.cos(aimAngle) * LIGHTNING_SPEED,
-      vy: Math.sin(aimAngle) * LIGHTNING_SPEED,
-      damage: lightningDamage(upgrades.damage),
-      speed: LIGHTNING_SPEED,
-      range: lightningRange(upgrades.range),
-      element: 'lightning',
-      jumps: lightningJumps(upgrades.jumps),
-    });
-    state.spellCooldown = lightningCooldown(upgrades.cooldown);
-    return;
-  }
-
-  const count = isIce ? 1 : fireballCount(upgrades.number);
-  const damage = isIce ? iceDamage(upgrades.frost) : fireballDamage(upgrades.damage);
-  const speed = isIce ? ICE_SPEED : FIREBALL_SPEED;
-  const range = isIce ? ICE_RANGE : fireballRange(upgrades.range);
+  const aimAngle = Math.atan2(targetY - state.player.y, targetX - state.player.x);
+  const element = SPELLS[state.element] ? state.element : 'fire';
+  const { count, speed, cooldown, hitEnemies, ...spec } = SPELLS[element](state.player.upgrades);
 
   for (let i = 0; i < count; i++) {
-    const spread = count === 1
-      ? 0
-      : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (count - 1);
+    const spread = count === 1 ? 0 : -FIREBALL_WEDGE_ANGLE / 2 + FIREBALL_WEDGE_ANGLE * i / (count - 1);
     const angle = aimAngle + spread;
     state.projectiles.push({
       x: state.player.x,
@@ -61,15 +63,12 @@ export function castSpell(state, targetX, targetY) {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       speed,
-      damage,
-      range,
-      element: isIce ? 'ice' : 'fire',
-      hitsRemaining: isIce ? icePierce(upgrades.pierce) + 1 : 1,
-      hitEnemies: isIce ? new Set() : null,
-      chillDuration: isIce ? iceChillDuration(upgrades.chill) : 0,
+      element,
+      ...spec,
+      ...(hitEnemies ? { hitEnemies: new Set() } : {}),
     });
   }
-  state.spellCooldown = isIce ? iceCooldown(upgrades.cooldown) : fireballCooldown(upgrades.cooldown);
+  state.spellCooldown = cooldown;
 }
 
 function recordEnemyDamage(state, target, amount) {
@@ -126,6 +125,27 @@ function updateEnemies(state, dt) {
   }
 }
 
+const ON_HIT = {
+  ice(state, ball, target) {
+    const wasChilled = target.slowTimer > 0;
+    ball.hitEnemies.add(target);
+    ball.hitsRemaining--;
+    target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
+    const damage = ball.damage * (wasChilled ? 1 + iceFrostbiteBonus(state.player.upgrades.frost) : 1);
+    recordEnemyDamage(state, target, damage);
+    if (ball.hitsRemaining <= 0 || target.isBoss) ball.range = 0;
+  },
+  lightning(state, ball, target) {
+    ball.range = 0;
+    recordEnemyDamage(state, target, ball.damage);
+    chainLightning(state, target, ball.damage, ball.jumps);
+  },
+  fire(state, ball, target) {
+    ball.range = 0;
+    recordEnemyDamage(state, target, ball.damage);
+  },
+};
+
 function updateProjectiles(state, dt) {
   for (const ball of state.projectiles) {
     ball.x += ball.vx * dt;
@@ -134,23 +154,7 @@ function updateProjectiles(state, dt) {
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
-    if (!target) continue;
-    if (ball.element === 'ice') {
-      const wasChilled = target.slowTimer > 0;
-      ball.hitEnemies.add(target);
-      ball.hitsRemaining--;
-      target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
-      const damage = ball.damage * (wasChilled ? 1 + iceFrostbiteBonus(state.player.upgrades.frost) : 1);
-      recordEnemyDamage(state, target, damage);
-      if (ball.hitsRemaining <= 0 || target.isBoss) ball.range = 0;
-    } else if (ball.element === 'lightning') {
-      ball.range = 0;
-      recordEnemyDamage(state, target, ball.damage);
-      chainLightning(state, target, ball.damage, ball.jumps);
-    } else {
-      ball.range = 0;
-      recordEnemyDamage(state, target, ball.damage);
-    }
+    if (target) (ON_HIT[ball.element] ?? ON_HIT.fire)(state, ball, target);
   }
 }
 

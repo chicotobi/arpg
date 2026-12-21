@@ -8,12 +8,6 @@ const FIRE_UPGRADES = [
   { key: 'damage', label: 'DAMAGE', describe: rank => `${fireballDamage(rank)} DMG` },
 ];
 
-export const ELEMENTS = {
-  fire: { label: 'FIRE', color: '#ff832e' },
-  ice: { label: 'ICE', color: '#65dcff' },
-  lightning: { label: 'LIGHTNING', color: '#ffe45c' },
-};
-
 const ICE_UPGRADES = [
   { key: 'chill', label: 'CHILL', describe: rank => `${iceChillDuration(rank).toFixed(1)} S SLOW` },
   { key: 'pierce', label: 'PIERCE', describe: rank => `${icePierce(rank)} EXTRA HITS` },
@@ -28,16 +22,20 @@ const LIGHTNING_UPGRADES = [
   { key: 'damage', label: 'VOLTAGE', describe: rank => `${lightningDamage(rank)} DMG` },
 ];
 
+export const ELEMENTS = {
+  fire: { label: 'FIRE', color: '#ff832e', upgrades: FIRE_UPGRADES },
+  ice: { label: 'ICE', color: '#65dcff', upgrades: ICE_UPGRADES },
+  lightning: { label: 'LIGHTNING', color: '#ffe45c', upgrades: LIGHTNING_UPGRADES },
+};
+
+export const ELEMENT_KEYS = Object.keys(ELEMENTS);
+
 export function getUpgrades(element = 'fire') {
-  if (element === 'ice') return ICE_UPGRADES;
-  if (element === 'lightning') return LIGHTNING_UPGRADES;
-  return FIRE_UPGRADES;
+  return (ELEMENTS[element] ?? ELEMENTS.fire).upgrades;
 }
 
 export function createUpgrades(element = 'fire') {
-  if (element === 'ice') return { chill: 0, pierce: 0, cooldown: 0, frost: 0 };
-  if (element === 'lightning') return { range: 0, jumps: 0, cooldown: 0, damage: 0 };
-  return { range: 0, number: 0, cooldown: 0, damage: 0 };
+  return Object.fromEntries(getUpgrades(element).map(({ key }) => [key, 0]));
 }
 
 export function fireballRange(rank) { return 116 + 40 * rank; }
@@ -75,7 +73,7 @@ export function choiceRect(index) {
 }
 
 export function choiceAt(screenX, screenY) {
-  return FIRE_UPGRADES.findIndex((_, index) => {
+  return getUpgrades().findIndex((_, index) => {
     const r = choiceRect(index);
     return screenX >= r.x && screenX < r.x + r.width && screenY >= r.y && screenY < r.y + r.height;
   });

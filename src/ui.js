@@ -1,5 +1,6 @@
 import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
+import { ELEMENT_KEYS } from './upgrades.js';
 
 const BUTTON_HEIGHT = 26;
 const LABEL_SCALE = 2;
@@ -68,11 +69,7 @@ export function getCanvasButtons(state) {
     const item = (label, action, y, color) => ({ ...centeredButton(label, action, y, color), x: MENU.x, width: MENU.width });
     const upgradeY = MENU.y + BUTTON_HEIGHT + MENU.captionGap;
     if (state.ready && !state.element) {
-      const buttons = [
-        elementButton('fire', 0),
-        elementButton('ice', 1),
-        elementButton('lightning', 2),
-      ];
+      const buttons = ELEMENT_KEYS.map((element, index) => elementButton(element, index));
       if (IS_PREVIEW) {
         buttons.push({
           label: 'BOSS LV12',
@@ -141,26 +138,17 @@ function outlinedText(ctx, text, x, y, scale) {
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
 }
 
+const ELEMENT_SYMBOLS = {
+  fire: ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'],
+  ice: ['1001001', '0101010', '0011100', '1110111', '0011100', '0101010', '1001001'],
+  lightning: ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'],
+};
+
 function drawElementSymbol(ctx, element, centerX, centerY, color) {
-  const fire = ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'];
-  const lightning = ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'];
-  const ice = [
-    [-5, -5], [0, -5], [5, -5],
-    [-3, -3], [0, -3], [3, -3],
-    [-1, -1], [0, -1], [1, -1],
-    [-5, 0], [-3, 0], [-1, 0], [1, 0], [3, 0], [5, 0],
-    [-1, 1], [0, 1], [1, 1],
-    [-3, 3], [0, 3], [3, 3],
-    [-5, 5], [0, 5], [5, 5],
-  ];
-  ctx.fillStyle = color;
-  if (element === 'ice') {
-    for (const [dx, dy] of ice) ctx.fillRect(centerX + dx, centerY + dy, 2, 2);
-    return;
-  }
-  const rows = element === 'fire' ? fire : lightning;
+  const rows = ELEMENT_SYMBOLS[element] ?? ELEMENT_SYMBOLS.fire;
   const left = Math.round(centerX - rows[0].length / 2);
   const top = Math.round(centerY - rows.length / 2);
+  ctx.fillStyle = color;
   rows.forEach((row, py) => {
     for (let px = 0; px < row.length; px++) {
       if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
