@@ -1,10 +1,8 @@
-import { FIREBALL_SPEED } from './constants.js';
-
 // Element upgrades chosen on level up. Each one can be taken at most MAX_UPGRADE_RANK times.
 export const MAX_UPGRADE_RANK = 3;
 
 const FIRE_UPGRADES = [
-  { key: 'range', label: 'RANGE', describe: rank => `${Math.round(fireballLifetime(rank) * FIREBALL_SPEED)} PX` },
+  { key: 'range', label: 'RANGE', describe: rank => `${fireballRange(rank)} PX` },
   { key: 'number', label: 'NUMBER', describe: rank => `${fireballCount(rank)} BALLS` },
   { key: 'cooldown', label: 'COOLDOWN', describe: rank => `${fireballCooldown(rank).toFixed(2)} S` },
   { key: 'damage', label: 'DAMAGE', describe: rank => `${fireballDamage(rank)} DMG` },
@@ -42,8 +40,7 @@ export function createUpgrades(element = 'fire') {
   return { range: 0, number: 0, cooldown: 0, damage: 0 };
 }
 
-// Lifetime scales range, since fireball speed stays constant.
-export function fireballLifetime(rank) { return 0.8 * (1 + 0.35 * rank); }
+export function fireballRange(rank) { return 116 + 40 * rank; }
 export function fireballCount(rank) { return 1 + 2 * rank; }
 export function fireballCooldown(rank) { return 0.5 - 0.1 * rank; }
 export function fireballDamage(rank) { return 1 + Math.round(10/3 * rank) / 10; }
