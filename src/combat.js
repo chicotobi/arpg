@@ -14,11 +14,9 @@ const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
 const ICE_SPEED = 125;
 const ICE_LIFETIME = 0.95;
-const ICE_BOSS_DAMAGE_MULTIPLIER = 1.0;
 const LIGHTNING_SPEED = 200;
 const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
-const LIGHTNING_BOSS_DAMAGE_MULTIPLIER = 1.0;
 const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.7;
 
 export function castSpell(state, targetX, targetY) {
@@ -120,7 +118,7 @@ function hurtPlayer(state) {
 
 function updateEnemies(state, dt) {
   for (const monster of state.monsters) {
-    if (updateEnemy(monster, state.player, dt, true)) hurtPlayer(state);
+    if (updateEnemy(monster, state.player, dt)) hurtPlayer(state);
   }
 }
 
@@ -139,11 +137,11 @@ function updateFireballs(state, dt) {
       ball.hitsRemaining--;
       target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
       const damage = ball.damage * (wasChilled ? 1 + iceFrostbiteBonus(state.player.upgrades.frost) : 1);
-      recordEnemyDamage(state, target, damage * (target.isBoss ? ICE_BOSS_DAMAGE_MULTIPLIER : 1));
+      recordEnemyDamage(state, target, damage);
       if (ball.hitsRemaining <= 0 || target.isBoss) ball.life = 0;
     } else if (ball.element === 'lightning') {
       ball.life = 0;
-      recordEnemyDamage(state, target, ball.damage * (target.isBoss ? LIGHTNING_BOSS_DAMAGE_MULTIPLIER : 1));
+      recordEnemyDamage(state, target, ball.damage);
       chainLightning(state, target, ball.damage, ball.jumps);
     } else {
       ball.life = 0;
@@ -200,7 +198,7 @@ export function updateCombat(state, dt, heldDirections) {
   updateLightningArcs(state, dt);
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
-    updateBosses(state, dt, true);
+    updateBosses(state, dt);
     updateFireballs(state, dt);
     state.monsters = state.monsters.filter(monster => monster.hp > 0);
     state.fireballs = state.fireballs.filter(ball =>

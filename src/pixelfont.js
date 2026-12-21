@@ -53,7 +53,6 @@ const GLYPHS_3x5 = {
   ' ': ['000', '000', '000', '000', '000'],
 };
 
-export const PIXEL_FONT_HEIGHT = 5;
 const GLYPH_WIDTH = 3;
 const GLYPH_GAP = 1;
 

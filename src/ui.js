@@ -1,4 +1,4 @@
-import { BOSS_STAGE, HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
+import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 
 const BUTTON_HEIGHT = 26;
@@ -261,9 +261,6 @@ export function drawCanvasButton(ctx, button) {
     ctx.fillStyle = HUD_LIGHT;
     ctx.fillRect(left, top, 2, 8);
     ctx.fillRect(left + 5, top, 2, 8);
-  } else if (button.element) {
-    drawElementSymbol(ctx, button.element, x + w / 2, y + 11, colors.glint);
-    drawPixelText(ctx, button.label, x + w / 2, y + 25, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
   } else {
     const scale = h >= 20 ? LABEL_SCALE : 1;
     outlinedText(ctx, button.label, x + w / 2, centerY - Math.floor(5 * scale / 2) + 1, scale);

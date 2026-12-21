@@ -35,9 +35,7 @@ function fireEightWays(boss) {
   });
 }
 
-export function updateBosses(state, dt, canAct) {
-  if (!canAct) return;
-
+export function updateBosses(state, dt) {
   for (const boss of state.monsters) {
     if (!boss.isBoss) continue;
 

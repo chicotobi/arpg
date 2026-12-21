@@ -14,7 +14,7 @@ export function createEnemy(level) {
   const speed = 20 + 10 * (level - 1);
   const aggroRange = 80 + 10 * (level - 1);
   const xp = level;
-  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hit: false, hitTimer: 0, aggro: false};
+  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, aggro: false};
 }
 
 function createBoss() {
@@ -66,7 +66,7 @@ export function spawnStageEnemies(stage) {
   for (let i = 0; i < enemyCount; i++) {
     // Each stage introduces monsters up to that stage's level; earlier levels remain possible.
     const level = 1 + Math.floor(Math.random() * stage);
-    const enemy = createEnemy(level, 0, 0);
+    const enemy = createEnemy(level);
     
     const column = i % columns;
     const row = Math.floor(i / columns);
@@ -88,7 +88,7 @@ export function spawnStageEnemies(stage) {
 }
 
 // Returns true when the enemy is touching the player this frame.
-export function updateEnemy(enemy, player, dt, canAct) {
+export function updateEnemy(enemy, player, dt) {
   enemy.hitTimer = Math.max(0, enemy.hitTimer - dt);
   enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - dt);
   if (enemy.isBoss) return false;
@@ -96,7 +96,7 @@ export function updateEnemy(enemy, player, dt, canAct) {
   const dy = player.y - enemy.y;
   const distance = Math.hypot(dx, dy) || 1;
   if (!enemy.aggro && distance <= enemy.aggroRange) enemy.aggro = true;
-  if (!canAct || !enemy.aggro) return false;
+  if (!enemy.aggro) return false;
 
   const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1);
   enemy.x += dx / distance * speed * dt;

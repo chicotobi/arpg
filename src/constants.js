@@ -6,7 +6,7 @@ export const HEALTH_MAX = 3;
 export const PLAYER_SPEED = 72;
 export const FIREBALL_SPEED = 145;
 export const BOSS_STAGE = 8;
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 export const HUD_DARK = '#000000';
 export const HUD_LIGHT = '#fff4d6';
 export const IS_PREVIEW = typeof window !== 'undefined' && /(^|\/)preview(\/|$)/.test(window.location.pathname);

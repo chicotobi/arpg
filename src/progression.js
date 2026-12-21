@@ -1,4 +1,4 @@
-import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
+import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
 import { createUpgrades } from './upgrades.js';
