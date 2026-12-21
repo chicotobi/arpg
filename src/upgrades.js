@@ -30,11 +30,11 @@ export const ELEMENTS = {
 
 export const ELEMENT_KEYS = Object.keys(ELEMENTS);
 
-export function getUpgrades(element = 'fire') {
-  return (ELEMENTS[element] ?? ELEMENTS.fire).upgrades;
+export function getUpgrades(element) {
+  return ELEMENTS[element].upgrades;
 }
 
-export function createUpgrades(element = 'fire') {
+export function createUpgrades(element) {
   return Object.fromEntries(getUpgrades(element).map(({ key }) => [key, 0]));
 }
 
@@ -72,8 +72,8 @@ export function choiceRect(index) {
   return { x, y: y + index * (height + gap), width, height };
 }
 
-export function choiceAt(screenX, screenY) {
-  return getUpgrades().findIndex((_, index) => {
+export function choiceAt(screenX, screenY, element) {
+  return getUpgrades(element).findIndex((_, index) => {
     const r = choiceRect(index);
     return screenX >= r.x && screenX < r.x + r.width && screenY >= r.y && screenY < r.y + r.height;
   });

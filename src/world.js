@@ -129,7 +129,7 @@ export function drawWorld(ctx, state, world) {
     drawWizard(ctx, toScreen(player, state));
   }
   for (const ball of state.projectiles) {
-    (PROJECTILE_DRAWERS[ball.element] ?? drawFireball)(ctx, toScreen(ball, state));
+    PROJECTILE_DRAWERS[ball.element](ctx, toScreen(ball, state));
   }
   for (const ball of state.enemyFireballs) {
     drawFireball(ctx, toScreen(ball, state));

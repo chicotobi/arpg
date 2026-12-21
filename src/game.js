@@ -39,7 +39,7 @@ const input = createInput({
   canMove: () => !state.defeated && !state.levelComplete && !state.ready && !state.paused && !state.libraryOpen,
   isChoosing: () => state.skillPoints > 0 && state.upgradeOpen && !state.defeated,
   onChoose: ({ index, screenX, screenY }) => {
-    const choice = index ?? choiceAt(screenX, screenY);
+    const choice = index ?? choiceAt(screenX, screenY, state.element);
     const upgrades = getUpgrades(state.element);
     if (upgrades[choice]) applyUpgrade(state, upgrades[choice].key);
   },

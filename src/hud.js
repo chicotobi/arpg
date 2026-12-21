@@ -178,9 +178,9 @@ function drawStatus(ctx, state) {
   }
 
   const isBossStage = state.stage === BOSS_STAGE;
-  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element]?.label ?? 'FIRE'} ${state.stage}/${BOSS_STAGE - 1}`;
+  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element].label} ${state.stage}/${BOSS_STAGE - 1}`;
   drawPixelText(ctx, stageLabel, VIEW_WIDTH / 2, 5, {
-    color: isBossStage ? '#e95143' : (ELEMENTS[state.element]?.color ?? HUD_LIGHT), align: 'center', shadow: HUD_DARK,
+    color: isBossStage ? '#e95143' : ELEMENTS[state.element].color, align: 'center', shadow: HUD_DARK,
   });
 
   // Right side, leaving room for the pause icon (x=294) and its skillpoint badge to its left.
@@ -237,7 +237,7 @@ function drawOverlay(ctx, state) {
     // Run caption under the START / RESUME button; nothing to report before a run has started.
     if (state.runStarted) {
       const stage = state.stage === BOSS_STAGE ? 'BOSS' : `ST${state.stage}/${BOSS_STAGE - 1}`;
-      const element = ELEMENTS[state.element]?.label ?? 'FIRE';
+      const element = ELEMENTS[state.element].label;
       text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
     }
     if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 16, '#ffe45c');
@@ -261,7 +261,7 @@ function drawOverlay(ctx, state) {
 function drawUpgradeChoice(ctx, state) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   const upgradeChoices = getUpgrades(state.element);
-  const element = ELEMENTS[state.element]?.label ?? 'FIRE';
+  const element = ELEMENTS[state.element].label;
   const readOnly = state.skillPoints === 0;
   text(ctx, readOnly ? `${element} UPGRADES` : `${element} SKILLPOINTS`, VIEW_WIDTH / 2, 20, '#ffe45c', { scale: 2 });
   const extra = state.skillPoints > 0 ? ` (${state.skillPoints} LEFT)` : '';
@@ -300,8 +300,10 @@ export function drawHud(ctx, state, world, heldDirections) {
     buttons.forEach(button => drawCanvasButton(ctx, button));
     return;
   }
-  drawStatus(ctx, state);
-  drawMinimap(ctx, state, world, groundPalette(state.stage));
+  if (state.element) {
+    drawStatus(ctx, state);
+    drawMinimap(ctx, state, world, groundPalette(state.stage));
+  }
   drawOverlay(ctx, state);
   if (!state.defeated && state.upgradeOpen) drawUpgradeChoice(ctx, state);
   buttons.forEach(button => drawCanvasButton(ctx, button));

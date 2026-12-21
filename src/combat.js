@@ -51,7 +51,7 @@ const SPELLS = {
 export function castSpell(state, targetX, targetY) {
   if (state.defeated || state.levelComplete || state.heartContainer || state.spellCooldown > 0) return;
   const aimAngle = Math.atan2(targetY - state.player.y, targetX - state.player.x);
-  const element = SPELLS[state.element] ? state.element : 'fire';
+  const element = state.element;
   const { count, speed, cooldown, hitEnemies, ...spec } = SPELLS[element](state.player.upgrades);
 
   for (let i = 0; i < count; i++) {
@@ -154,7 +154,7 @@ function updateProjectiles(state, dt) {
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
-    if (target) (ON_HIT[ball.element] ?? ON_HIT.fire)(state, ball, target);
+    if (target) ON_HIT[ball.element](state, ball, target);
   }
 }
 

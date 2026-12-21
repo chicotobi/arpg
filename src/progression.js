@@ -1,7 +1,6 @@
 import { BOSS_STAGE, HEALTH_MAX, WORLD_HEIGHT } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
-import { createUpgrades } from './upgrades.js';
 
 export const MAX_STAGE = BOSS_STAGE;
 export const MAX_PLAYER_LEVEL = 12;
@@ -39,7 +38,7 @@ export function createGameState() {
     savedLevel: 0,
     savedXp: 0,
     savedMaxHealth: HEALTH_MAX,
-    savedUpgrades: createUpgrades(),
+    savedUpgrades: {},
     skillPoints: 0,
     // Set by the first START of a run; a new run clears it. Gates the menu caption and RESTART GAME.
     runStarted: false,
@@ -71,7 +70,7 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.savedLevel = 0;
     state.savedXp = 0;
     state.savedMaxHealth = HEALTH_MAX;
-    state.savedUpgrades = createUpgrades();
+    state.savedUpgrades = {};
     state.skillPoints = 0;
     state.score = 0;
     state.deaths = 0;

@@ -145,7 +145,7 @@ const ELEMENT_SYMBOLS = {
 };
 
 function drawElementSymbol(ctx, element, centerX, centerY, color) {
-  const rows = ELEMENT_SYMBOLS[element] ?? ELEMENT_SYMBOLS.fire;
+  const rows = ELEMENT_SYMBOLS[element];
   const left = Math.round(centerX - rows[0].length / 2);
   const top = Math.round(centerY - rows.length / 2);
   ctx.fillStyle = color;
