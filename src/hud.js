@@ -1,6 +1,6 @@
 import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, getScreen, xpNeededForLevel } from './progression.js';
-import { ELEMENTS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
+import { ELEMENTS, ELEMENT_KEYS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
 import { MENU, drawCanvasButton, drawDirectionControls, getCanvasButtons, menuCaptionY } from './ui.js';
@@ -208,6 +208,18 @@ function drawStatus(ctx, state) {
 const text = (ctx, value, x, y, color = HUD_LIGHT, { align = 'center', scale = 1 } = {}) =>
   drawPixelText(ctx, value, x, y, { color, align, scale, shadow: HUD_DARK });
 
+function formatRunTime(seconds) {
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function formatHighscore(record) {
+  const progress = record.cleared ? 'WIN' : `ST${record.stage}`;
+  return `${progress} ${formatRunTime(record.time)} M${record.monsters} D${record.deaths}`;
+}
+
 function drawOverlay(ctx, state) {
   const screen = getScreen(state);
   if (screen === 'library') {
@@ -235,13 +247,28 @@ function drawOverlay(ctx, state) {
     }
     // Between stages, celebrate the cleared stage under the logo.
     if (state.ready && state.nextLevelReady) text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 136, '#ffe45c');
+    if (screen === 'pause') {
+      text(ctx, `TIME ${formatRunTime(state.runTime)}`, 16, 128, HUD_LIGHT, { align: 'left' });
+      text(ctx, `MONSTERS ${state.score}`, 16, 138, HUD_LIGHT, { align: 'left' });
+      text(ctx, `DEATHS ${state.deaths}`, 16, 148, HUD_LIGHT, { align: 'left' });
+    }
     // Run caption under the START / RESUME button; nothing to report before a run has started.
     if (state.runStarted) {
       const stage = state.stage === BOSS_STAGE ? 'BOSS' : `ST${state.stage}/${BOSS_STAGE - 1}`;
       const element = ELEMENTS[state.element].label;
-      text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
+      const caption = screen === 'pause' ? `${element} • ${stage}` : `${element} • ${stage} • M ${state.score} • D ${state.deaths}`;
+      text(ctx, caption, MENU.x + MENU.width / 2, menuCaptionY());
     }
-    if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 16, '#ffe45c');
+    if (state.ready && !state.element) {
+      text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 12, '#ffe45c', { scale: 2 });
+      let rowY = 121;
+      for (const key of ELEMENT_KEYS) {
+        const record = state.highscores?.[key];
+        if (!record) continue;
+        text(ctx, `${ELEMENTS[key].label} ${formatHighscore(record)}`, 16, rowY, ELEMENTS[key].color, { align: 'left' });
+        rowY += 7;
+      }
+    }
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
@@ -255,7 +282,13 @@ function drawOverlay(ctx, state) {
   if (screen === 'gameover' || screen === 'victory') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
-    text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    text(ctx, `TIME ${formatRunTime(state.runTime)} • MONSTERS ${state.score} • DEATHS ${state.deaths}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    const best = state.highscores?.[state.element];
+    if (state.newBest) {
+      text(ctx, 'NEW BEST!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 1, '#ffe45c');
+    } else if (best) {
+      text(ctx, `BEST ${formatHighscore(best)}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 1, '#8a8a8a');
+    }
   }
 }
 

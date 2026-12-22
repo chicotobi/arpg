@@ -1,5 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawPixelText } from './pixelfont.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
 const PROJECTILE_DRAWERS = { fire: drawFireball, ice: drawIceShard, lightning: drawLightningBolt };
 
 const GROUND_PALETTES = {
@@ -141,6 +142,14 @@ export function drawWorld(ctx, state, world) {
       fromY: Math.round(arc.fromY - state.cameraY),
       toX: Math.round(arc.toX - state.cameraX),
       toY: Math.round(arc.toY - state.cameraY),
+    });
+  }
+  for (const particle of state.particles) {
+    drawParticle(ctx, toScreen(particle, state));
+  }
+  for (const dmg of state.damageNumbers) {
+    drawPixelText(ctx, dmg.text, Math.round(dmg.x - state.cameraX), Math.round(dmg.y - state.cameraY), {
+      color: dmg.color, align: 'center', shadow: '#000000',
     });
   }
 }

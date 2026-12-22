@@ -1,7 +1,7 @@
 import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 import { getScreen } from './progression.js';
-import { ELEMENT_KEYS } from './upgrades.js';
+import { ELEMENTS, ELEMENT_KEYS } from './upgrades.js';
 
 const BUTTON_HEIGHT = 26;
 const LABEL_SCALE = 2;
@@ -44,7 +44,7 @@ const SECTOR_START = (-Math.PI * 5) / 6;
 function elementButton(element, index) {
   const startAngle = SECTOR_START + index * SECTOR_ANGLE;
   return {
-    label: element.toUpperCase(),
+    label: ELEMENTS[element].label,
     action: `choose-${element}`,
     ariaLabel: `Start a new run with ${element} magic`,
     color: element,
@@ -133,62 +133,92 @@ function roundedRect(ctx, x, y, width, height) {
 }
 
 // Text with a 1px dark outline on all sides, so it pops off the coloured body.
-function outlinedText(ctx, text, x, y, scale) {
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) {
+function outlinedText(ctx, text, x, y, scale, shadow = true) {
+  const offsets = shadow
+    ? [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]
+    : [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+  for (const [dx, dy] of offsets) {
     drawPixelText(ctx, text, x + dx, y + dy, { color: HUD_DARK, align: 'center', scale });
   }
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
 }
 
-const ELEMENT_SYMBOLS = {
-  fire: ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'],
-  ice: ['1001001', '0101010', '0011100', '1110111', '0011100', '0101010', '1001001'],
-  lightning: ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'],
-};
+const ELEMENT_SPRITES = new Image();
+ELEMENT_SPRITES.src = './elements.PNG';
+const ELEMENT_SPRITE_SIZE = 16;
+const ELEMENT_SPRITE_INDEX = { fire: 0, lightning: 1, ice: 2 };
 
-function drawElementSymbol(ctx, element, centerX, centerY, color) {
-  const rows = ELEMENT_SYMBOLS[element];
-  const left = Math.round(centerX - rows[0].length / 2);
-  const top = Math.round(centerY - rows.length / 2);
-  ctx.fillStyle = color;
-  rows.forEach((row, py) => {
-    for (let px = 0; px < row.length; px++) {
-      if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
+function drawElementSymbol(ctx, element, centerX, centerY) {
+  if (!ELEMENT_SPRITES.complete || ELEMENT_SPRITES.naturalWidth === 0) return;
+  const spriteIndex = ELEMENT_SPRITE_INDEX[element];
+  if (spriteIndex === undefined) return;
+  const size = ELEMENT_SPRITE_SIZE;
+  ctx.drawImage(
+    ELEMENT_SPRITES,
+    spriteIndex * size, 0, size, size,
+    Math.round(centerX - size / 2), Math.round(centerY - size / 2), size, size,
+  );
+}
+
+const sectorSpriteCache = new Map();
+
+function getSectorSprite(button) {
+  const cached = sectorSpriteCache.get(button.element);
+  if (cached) return cached;
+  const { radius, startAngle, endAngle } = button;
+  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
+  const size = radius * 2 + 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const sctx = canvas.getContext('2d');
+  const tau = Math.PI * 2;
+  const span = ((endAngle - startAngle) % tau + tau) % tau;
+  const arcR = radius - 5;
+  const arcPad = 0.11;
+  const a0 = startAngle + arcPad;
+  const a1 = endAngle - arcPad;
+  const x0 = Math.cos(a0) * arcR, y0 = Math.sin(a0) * arcR;
+  const x1 = Math.cos(a1) * arcR, y1 = Math.sin(a1) * arcR;
+  const cosS = Math.cos(startAngle), sinS = Math.sin(startAngle);
+  const cosE = Math.cos(endAngle), sinE = Math.sin(endAngle);
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) continue;
+      const delta = ((Math.atan2(dy, dx) - startAngle) % tau + tau) % tau;
+      if (delta > span) continue;
+      const onDivider = Math.abs(-dx * sinS + dy * cosS) < 1.4 || Math.abs(-dx * sinE + dy * cosE) < 1.4;
+      let color = colors.body;
+      if (dist <= 5.2 || onDivider) {
+        color = HUD_DARK;
+      } else {
+        const arcDist = delta >= arcPad && delta <= span - arcPad
+          ? Math.abs(dist - arcR)
+          : Math.min(Math.hypot(dx - x0, dy - y0), Math.hypot(dx - x1, dy - y1));
+        if (arcDist <= 1.25) color = colors.light;
+        else if (arcDist <= 2.35) color = HUD_DARK;
+      }
+      sctx.fillStyle = color;
+      sctx.fillRect(dx + radius, dy + radius, 1, 1);
     }
-  });
-  if (element === 'fire') {
-    ctx.fillStyle = '#e87524';
-    ctx.fillRect(centerX, centerY, 2, 4);
   }
+  sectorSpriteCache.set(button.element, canvas);
+  return canvas;
 }
 
 function drawSectorButton(ctx, button) {
   const { cx, cy, radius, startAngle, endAngle } = button;
-  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
-  const traceSector = (r) => {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, endAngle);
-    ctx.closePath();
-  };
-
-  traceSector(radius);
-  ctx.fillStyle = colors.shade;
-  ctx.fill();
-  traceSector(radius - 3);
-  ctx.fillStyle = colors.body;
-  ctx.fill();
-  traceSector(radius);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = HUD_DARK;
-  ctx.stroke();
+  ctx.drawImage(getSectorSprite(button), cx - radius, cy - radius);
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(cx - 1, cy - 1, 2, 2);
 
   const midAngle = (startAngle + endAngle) / 2;
   const contentRadius = radius * 0.56;
   const sx = Math.round(cx + Math.cos(midAngle) * contentRadius);
   const sy = Math.round(cy + Math.sin(midAngle) * contentRadius);
-  drawElementSymbol(ctx, button.element, sx, sy - 6, colors.glint);
-  drawPixelText(ctx, button.label, sx, sy + 6, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
+  drawElementSymbol(ctx, button.element, sx, sy - 6);
+  outlinedText(ctx, button.label, sx, sy + 6, 1, false);
 }
 
 function drawCheckboxButton(ctx, button) {

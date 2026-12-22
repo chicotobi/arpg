@@ -1,6 +1,7 @@
 import { BOSS_STAGE, HEALTH_MAX, PLAYER_START_X, WORLD_HEIGHT } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
+import { loadProgress } from './storage.js';
 
 export const MAX_PLAYER_LEVEL = 12;
 
@@ -19,12 +20,15 @@ export function xpNeededForLevel(level) {
 }
 
 export function createGameState() {
+  const { discoveredMonsters, highscores } = loadProgress();
   return {
     player: null,
     monsters: [],
     projectiles: [],
     lightningArcs: [],
     enemyFireballs: [],
+    particles: [],
+    damageNumbers: [],
     spellCooldown: 0,
     element: null,
     heartContainer: null,
@@ -34,12 +38,15 @@ export function createGameState() {
     paused: false,
     upgradeOpen: false,
     libraryOpen: false,
-    discoveredMonsters: new Set(),
+    discoveredMonsters,
+    highscores,
+    newBest: false,
     defeated: false,
     levelComplete: false,
     lastTime: 0,
     score: 0,
     deaths: 0,
+    runTime: 0,
     cameraX: 0,
     cameraY: 0,
     skillPoints: 0,
@@ -53,6 +60,8 @@ export function startStage(state, showReady = true) {
   state.projectiles = [];
   state.lightningArcs = [];
   state.enemyFireballs = [];
+  state.particles = [];
+  state.damageNumbers = [];
   state.spellCooldown = 0;
   state.heartContainer = null;
   state.player.x = PLAYER_START_X;
@@ -73,10 +82,11 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.skillPoints = 0;
     state.score = 0;
     state.deaths = 0;
-    state.discoveredMonsters = new Set();
+    state.runTime = 0;
     state.runStarted = false;
     state.element = null;
   }
+  state.newBest = false;
   const prev = keepProgress ? state.player : null;
   const maxHealth = prev ? prev.maxHealth : HEALTH_MAX;
   state.player = {
