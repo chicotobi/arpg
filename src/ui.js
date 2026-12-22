@@ -133,8 +133,11 @@ function roundedRect(ctx, x, y, width, height) {
 }
 
 // Text with a 1px dark outline on all sides, so it pops off the coloured body.
-function outlinedText(ctx, text, x, y, scale) {
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) {
+function outlinedText(ctx, text, x, y, scale, shadow = true) {
+  const offsets = shadow
+    ? [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]
+    : [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+  for (const [dx, dy] of offsets) {
     drawPixelText(ctx, text, x + dx, y + dy, { color: HUD_DARK, align: 'center', scale });
   }
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
@@ -157,35 +160,56 @@ function drawElementSymbol(ctx, element, centerX, centerY) {
   );
 }
 
+const sectorSpriteCache = new Map();
+
+function getSectorSprite(button) {
+  const cached = sectorSpriteCache.get(button.element);
+  if (cached) return cached;
+  const { radius, startAngle, endAngle } = button;
+  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
+  const size = radius * 2 + 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const sctx = canvas.getContext('2d');
+  const tau = Math.PI * 2;
+  const span = ((endAngle - startAngle) % tau + tau) % tau;
+  const arcR = radius - 5;
+  const arcPad = 0.11;
+  const a0 = startAngle + arcPad;
+  const a1 = endAngle - arcPad;
+  const x0 = Math.cos(a0) * arcR, y0 = Math.sin(a0) * arcR;
+  const x1 = Math.cos(a1) * arcR, y1 = Math.sin(a1) * arcR;
+  const cosS = Math.cos(startAngle), sinS = Math.sin(startAngle);
+  const cosE = Math.cos(endAngle), sinE = Math.sin(endAngle);
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) continue;
+      const delta = ((Math.atan2(dy, dx) - startAngle) % tau + tau) % tau;
+      if (delta > span) continue;
+      const onDivider = Math.abs(-dx * sinS + dy * cosS) < 1.4 || Math.abs(-dx * sinE + dy * cosE) < 1.4;
+      let color = colors.body;
+      if (dist <= 5.2 || onDivider) {
+        color = HUD_DARK;
+      } else {
+        const arcDist = delta >= arcPad && delta <= span - arcPad
+          ? Math.abs(dist - arcR)
+          : Math.min(Math.hypot(dx - x0, dy - y0), Math.hypot(dx - x1, dy - y1));
+        if (arcDist <= 1.25) color = colors.light;
+        else if (arcDist <= 2.35) color = HUD_DARK;
+      }
+      sctx.fillStyle = color;
+      sctx.fillRect(dx + radius, dy + radius, 1, 1);
+    }
+  }
+  sectorSpriteCache.set(button.element, canvas);
+  return canvas;
+}
+
 function drawSectorButton(ctx, button) {
   const { cx, cy, radius, startAngle, endAngle } = button;
-  const colors = BUTTON_COLORS[button.color] ?? BUTTON_COLORS.green;
-  const traceSector = (r) => {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, endAngle);
-    ctx.closePath();
-  };
-
-  traceSector(radius);
-  ctx.fillStyle = colors.shade;
-  ctx.fill();
-  traceSector(radius - 4);
-  ctx.fillStyle = colors.body;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius - 7, startAngle + 0.08, endAngle - 0.08);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = colors.light;
-  ctx.stroke();
-  traceSector(radius);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = HUD_DARK;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-  ctx.fillStyle = HUD_DARK;
-  ctx.fill();
+  ctx.drawImage(getSectorSprite(button), cx - radius, cy - radius);
   ctx.fillStyle = HUD_LIGHT;
   ctx.fillRect(cx - 1, cy - 1, 2, 2);
 
@@ -194,7 +218,7 @@ function drawSectorButton(ctx, button) {
   const sx = Math.round(cx + Math.cos(midAngle) * contentRadius);
   const sy = Math.round(cy + Math.sin(midAngle) * contentRadius);
   drawElementSymbol(ctx, button.element, sx, sy - 6);
-  outlinedText(ctx, button.label, sx, sy + 6, 1);
+  outlinedText(ctx, button.label, sx, sy + 6, 1, false);
 }
 
 function drawCheckboxButton(ctx, button) {
