@@ -1,12 +1,20 @@
 export function drawWizard(ctx, wizard) {
   const { x, y } = wizard;
-  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10, 12, 8);
-  ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7, 16, 5);
-  ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5, 10, 8);
-  ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 4, y - 3, 8, 5);
-  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillRect(x + 2, y - 2, 2, 2);
-  ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3, 10, 3);
-  ctx.fillStyle = '#4d3025'; ctx.fillRect(x - 5, y + 6, 4, 3); ctx.fillRect(x + 1, y + 6, 4, 3);
+  const moving = (wizard.walkTime ?? 0) > 0;
+  const step = moving ? Math.floor(wizard.walkTime * 8) % 2 : 0;
+  const bob = moving ? -step : 0;
+  const hatLift = (wizard.castTimer ?? 0) > 0 ? -1 : 0;
+  const eye = wizard.facing ?? 0;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.fillRect(x - 6, y + 8, 12, 2);
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 6, y - 10 + bob + hatLift, 12, 8);
+  ctx.fillStyle = '#3158bd'; ctx.fillRect(x - 8, y - 7 + bob + hatLift, 16, 5);
+  ctx.fillStyle = '#f2c84b'; ctx.fillRect(x - 5, y - 5 + bob, 10, 8);
+  ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 4, y - 3 + bob, 8, 5);
+  ctx.fillStyle = '#203b86'; ctx.fillRect(x - 2 + eye, y - 2 + bob, 2, 2); ctx.fillRect(x + 2 + eye, y - 2 + bob, 2, 2);
+  ctx.fillStyle = '#76513a'; ctx.fillRect(x - 5, y + 3 + bob, 10, 3);
+  ctx.fillStyle = '#4d3025';
+  ctx.fillRect(x - 5, y + 6 - (moving && step === 0 ? 1 : 0), 4, 3);
+  ctx.fillRect(x + 1, y + 6 - (moving && step === 1 ? 1 : 0), 4, 3);
 }
 
 // Draws a rect of a sprite designed at size 1, scaled by a non-integer size, on whole pixels
@@ -52,12 +60,19 @@ export function drawMonster(ctx, monster) {
   ctx.translate(x, y);
   const scale = monster.isBoss ? 2 : 1;
   ctx.scale(scale, scale);
-  ctx.fillStyle = monsterColors[0]; ctx.fillRect(-11, -2, 22, 10);
-  ctx.fillStyle = monsterColors[1]; ctx.fillRect(-9, -8, 18, 12);
-  ctx.fillStyle = monsterColors[2]; ctx.fillRect(-6, -6, 12, 6);
+  const moving = !monster.silhouette && monster.aggro && !monster.isBoss;
+  const step = moving ? Math.floor((monster.walkTime ?? 0) * 6) % 2 : 0;
+  const bob = monster.isBoss && !monster.silhouette ? Math.round(Math.sin((monster.movementTime ?? 0) * 16) * 1.5) : (moving ? -step : 0);
+  const eye = monster.silhouette ? 0 : (monster.facing ?? 0);
+  if (!monster.silhouette) { ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.fillRect(-9, 10, 18, 2); }
+  ctx.fillStyle = monsterColors[0]; ctx.fillRect(-11, -2 + bob, 22, 10);
+  ctx.fillStyle = monsterColors[1]; ctx.fillRect(-9, -8 + bob, 18, 12);
+  ctx.fillStyle = monsterColors[2]; ctx.fillRect(-6, -6 + bob, 12, 6);
   ctx.fillStyle = monster.silhouette ? '#3a3a3a' : flashing ? '#ffffff' : `hsl(${hue}, 50%, 12%)`;
-  ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
-  ctx.fillStyle = monsterColors[0]; ctx.fillRect(-7, 8, 4, 3); ctx.fillRect(3, 8, 4, 3);
+  ctx.fillRect(-4 + eye, -3 + bob, 2, 2); ctx.fillRect(3 + eye, -3 + bob, 2, 2);
+  ctx.fillStyle = monsterColors[0];
+  ctx.fillRect(-7, 8 - (moving && step === 0 ? 1 : 0) + (monster.isBoss ? bob : 0), 4, 3);
+  ctx.fillRect(3, 8 - (moving && step === 1 ? 1 : 0) + (monster.isBoss ? bob : 0), 4, 3);
   if (!monster.silhouette && monster.slowTimer > 0) {
     ctx.fillStyle = '#65dcff';
     ctx.fillRect(-13, 1, 2, 2); ctx.fillRect(11, 1, 2, 2);

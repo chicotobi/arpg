@@ -41,6 +41,8 @@ export function castSpell(state, targetX, targetY) {
     });
   }
   state.spellCooldown = cooldown;
+  state.player.facing = targetX < state.player.x ? -1 : 1;
+  state.player.castTimer = 0.1;
 }
 
 function spawnDeathParticles(state, target, element) {
@@ -113,6 +115,8 @@ function movePlayer(state, dt, heldDirections) {
   const length = Math.hypot(dx, dy) || 1;
   player.x += dx / length * PLAYER_SPEED * dt;
   player.y += dy / length * PLAYER_SPEED * dt;
+  if (dx !== 0) player.facing = dx;
+  player.walkTime = dx || dy ? (player.walkTime ?? 0) + dt : 0;
   clampToArena(player);
   centerCamera(state);
 }
@@ -211,6 +215,7 @@ export function updateCombat(state, dt, heldDirections) {
   state.runTime += dt;
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
+  state.player.castTimer = Math.max(0, (state.player.castTimer ?? 0) - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
   for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
   state.particles = state.particles.filter(p => p.life > 0);

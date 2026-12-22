@@ -13,7 +13,7 @@ export function createEnemy(level) {
   const speed = 20 + 10 * (level - 1);
   const aggroRange = 80 + 10 * (level - 1);
   const xp = level;
-  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, flashTimer: 0, kbVx: 0, kbVy: 0, aggro: false};
+  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, flashTimer: 0, kbVx: 0, kbVy: 0, aggro: false, walkTime: Math.random() * 10, facing: 0};
 }
 
 function createBoss() {
@@ -110,6 +110,8 @@ export function updateEnemy(enemy, player, dt) {
   const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1);
   enemy.x += dx / distance * speed * dt;
   enemy.y += dy / distance * speed * dt;
+  enemy.walkTime = (enemy.walkTime ?? 0) + dt * (enemy.slowTimer > 0 ? 0.5 : 1);
+  enemy.facing = dx < 0 ? -1 : 1;
   clampToArena(enemy);
   return distance < CONTACT_RANGE;
 }
