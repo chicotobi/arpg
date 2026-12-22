@@ -96,10 +96,6 @@ export function drawWorld(ctx, state, world) {
   const ground = groundPalette(state.stage);
   ctx.fillStyle = ground.base;
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-  const shakeX = state.shakeTimer > 0 ? Math.round((Math.random() * 2 - 1) * state.shakeIntensity) : 0;
-  const shakeY = state.shakeTimer > 0 ? Math.round((Math.random() * 2 - 1) * state.shakeIntensity) : 0;
-  ctx.save();
-  ctx.translate(shakeX, shakeY);
   ctx.fillStyle = ground.grass;
   for (const [x, y] of world.grass) {
     const screenX = x - state.cameraX;
@@ -156,5 +152,4 @@ export function drawWorld(ctx, state, world) {
       color: dmg.color, align: 'center', shadow: '#000000',
     });
   }
-  ctx.restore();
 }

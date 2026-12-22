@@ -43,11 +43,6 @@ export function castSpell(state, targetX, targetY) {
   state.spellCooldown = cooldown;
 }
 
-function addShake(state, intensity, duration) {
-  state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
-  state.shakeTimer = Math.max(state.shakeTimer, duration);
-}
-
 function spawnDeathParticles(state, target, element) {
   const palette = PARTICLE_COLORS[element] ?? PARTICLE_COLORS.fire;
   const count = target.isBoss ? 18 : 8;
@@ -79,7 +74,6 @@ function recordEnemyDamage(state, target, amount, element, knockX = 0, knockY = 
   spawnDamageNumber(state, target, amount, element);
   if (damageEnemy(target, amount, knockX, knockY)) {
     spawnDeathParticles(state, target, element);
-    addShake(state, target.isBoss ? 5 : 1.5, target.isBoss ? 0.35 : 0.1);
     const level = target.isBoss ? BOSS_STAGE : target.level;
     if (!state.discoveredMonsters.has(level)) {
       state.discoveredMonsters.add(level);
@@ -127,7 +121,6 @@ function hurtPlayer(state) {
   if (state.player.hurtTimer > 0) return;
   state.player.health -= 1;
   state.player.hurtTimer = HURT_COOLDOWN;
-  addShake(state, 3, 0.2);
   if (state.player.health <= 0) {
     state.defeated = true;
     state.deaths++;
@@ -219,8 +212,6 @@ export function updateCombat(state, dt, heldDirections) {
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
-  state.shakeTimer = Math.max(0, state.shakeTimer - dt);
-  if (state.shakeTimer <= 0) state.shakeIntensity = 0;
   for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
   state.particles = state.particles.filter(p => p.life > 0);
   for (const d of state.damageNumbers) { d.y -= 18 * dt; d.life -= dt; }

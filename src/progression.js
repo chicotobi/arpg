@@ -29,8 +29,6 @@ export function createGameState() {
     enemyFireballs: [],
     particles: [],
     damageNumbers: [],
-    shakeTimer: 0,
-    shakeIntensity: 0,
     spellCooldown: 0,
     element: null,
     heartContainer: null,
@@ -64,8 +62,6 @@ export function startStage(state, showReady = true) {
   state.enemyFireballs = [];
   state.particles = [];
   state.damageNumbers = [];
-  state.shakeTimer = 0;
-  state.shakeIntensity = 0;
   state.spellCooldown = 0;
   state.heartContainer = null;
   state.player.x = PLAYER_START_X;
