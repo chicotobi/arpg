@@ -1,5 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawPixelText } from './pixelfont.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
 const PROJECTILE_DRAWERS = { fire: drawFireball, ice: drawIceShard, lightning: drawLightningBolt };
 
 const GROUND_PALETTES = {
@@ -95,6 +96,10 @@ export function drawWorld(ctx, state, world) {
   const ground = groundPalette(state.stage);
   ctx.fillStyle = ground.base;
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  const shakeX = state.shakeTimer > 0 ? Math.round((Math.random() * 2 - 1) * state.shakeIntensity) : 0;
+  const shakeY = state.shakeTimer > 0 ? Math.round((Math.random() * 2 - 1) * state.shakeIntensity) : 0;
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
   ctx.fillStyle = ground.grass;
   for (const [x, y] of world.grass) {
     const screenX = x - state.cameraX;
@@ -143,4 +148,13 @@ export function drawWorld(ctx, state, world) {
       toY: Math.round(arc.toY - state.cameraY),
     });
   }
+  for (const particle of state.particles) {
+    drawParticle(ctx, toScreen(particle, state));
+  }
+  for (const dmg of state.damageNumbers) {
+    drawPixelText(ctx, dmg.text, Math.round(dmg.x - state.cameraX), Math.round(dmg.y - state.cameraY), {
+      color: dmg.color, align: 'center', shadow: '#000000',
+    });
+  }
+  ctx.restore();
 }

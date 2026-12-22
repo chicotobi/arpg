@@ -46,7 +46,8 @@ export function drawMonster(ctx, monster) {
     `hsl(${hue}, 55%, 40%)`,
     `hsl(${hue}, 65%, 63%)`,
   ];
-  const monsterColors = monster.silhouette ? ['#3a3a3a', '#3a3a3a', '#3a3a3a'] : colors;
+  const flashing = !monster.silhouette && monster.flashTimer > 0;
+  const monsterColors = monster.silhouette ? ['#3a3a3a', '#3a3a3a', '#3a3a3a'] : flashing ? ['#ffffff', '#ffffff', '#ffffff'] : colors;
   ctx.save();
   ctx.translate(x, y);
   const scale = monster.isBoss ? 2 : 1;
@@ -54,7 +55,7 @@ export function drawMonster(ctx, monster) {
   ctx.fillStyle = monsterColors[0]; ctx.fillRect(-11, -2, 22, 10);
   ctx.fillStyle = monsterColors[1]; ctx.fillRect(-9, -8, 18, 12);
   ctx.fillStyle = monsterColors[2]; ctx.fillRect(-6, -6, 12, 6);
-  ctx.fillStyle = monster.silhouette ? '#3a3a3a' : `hsl(${hue}, 50%, 12%)`;
+  ctx.fillStyle = monster.silhouette ? '#3a3a3a' : flashing ? '#ffffff' : `hsl(${hue}, 50%, 12%)`;
   ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
   ctx.fillStyle = monsterColors[0]; ctx.fillRect(-7, 8, 4, 3); ctx.fillRect(3, 8, 4, 3);
   if (!monster.silhouette && monster.slowTimer > 0) {
@@ -128,4 +129,9 @@ export function drawLightningArc(ctx, arc) {
   ctx.fillStyle = '#fff4d6';
   ctx.fillRect(Math.round(arc.fromX), Math.round(arc.fromY), 2, 2);
   ctx.fillRect(Math.round(arc.toX), Math.round(arc.toY), 2, 2);
+}
+
+export function drawParticle(ctx, particle) {
+  ctx.fillStyle = particle.color;
+  ctx.fillRect(particle.x, particle.y, particle.size, particle.size);
 }

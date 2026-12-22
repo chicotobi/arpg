@@ -13,7 +13,7 @@ export function createEnemy(level) {
   const speed = 20 + 10 * (level - 1);
   const aggroRange = 80 + 10 * (level - 1);
   const xp = level;
-  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, aggro: false};
+  return {level, hp: maxHp, maxHp, speed, aggroRange, xp, hitTimer: 0, flashTimer: 0, kbVx: 0, kbVy: 0, aggro: false};
 }
 
 function createBoss() {
@@ -89,8 +89,18 @@ export function spawnStageEnemies(stage) {
 // Returns true when the enemy is touching the player this frame.
 export function updateEnemy(enemy, player, dt) {
   enemy.hitTimer = Math.max(0, enemy.hitTimer - dt);
+  enemy.flashTimer = Math.max(0, (enemy.flashTimer ?? 0) - dt);
   enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - dt);
   if (enemy.isBoss) return false;
+  if (enemy.kbVx || enemy.kbVy) {
+    enemy.x += enemy.kbVx * dt;
+    enemy.y += enemy.kbVy * dt;
+    const damp = Math.max(0, 1 - dt * 14);
+    enemy.kbVx *= damp;
+    enemy.kbVy *= damp;
+    if (Math.hypot(enemy.kbVx, enemy.kbVy) < 2) { enemy.kbVx = 0; enemy.kbVy = 0; }
+    clampToArena(enemy);
+  }
   const dx = player.x - enemy.x;
   const dy = player.y - enemy.y;
   const distance = Math.hypot(dx, dy) || 1;
@@ -110,9 +120,14 @@ export function canHitEnemy(enemy, x, y) {
 }
 
 // Returns true when the hit kills the enemy.
-export function damageEnemy(enemy, amount) {
+export function damageEnemy(enemy, amount, knockX = 0, knockY = 0) {
   enemy.hp -= amount;
   enemy.hitTimer = HIT_COOLDOWN;
+  enemy.flashTimer = 0.09;
   enemy.aggro = true;
+  if (!enemy.isBoss) {
+    enemy.kbVx = knockX;
+    enemy.kbVy = knockY;
+  }
   return enemy.hp <= 0;
 }

@@ -2,7 +2,7 @@ import { BOSS_STAGE, HEALTH_MAX, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH } from 
 import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
-import { getSpellStats, iceFrostbiteBonus } from './upgrades.js';
+import { ELEMENTS, getSpellStats, iceFrostbiteBonus } from './upgrades.js';
 import { recordRunHighscore, saveDiscoveredMonsters } from './storage.js';
 import { centerCamera, clampToArena } from './world.js';
 
@@ -12,6 +12,11 @@ const HEART_PICKUP_RANGE = 14;
 const LIGHTNING_LINK_RANGE = 62;
 const LIGHTNING_ARC_LIFETIME = 0.16;
 const LIGHTNING_CHAIN_DAMAGE_RATIO = 0.7;
+const PARTICLE_COLORS = {
+  fire: ['#ff832e', '#ffe45c', '#e04a3c'],
+  ice: ['#65dcff', '#b9f4ff', '#187dba'],
+  lightning: ['#ffe45c', '#fff4d6', '#b88b21'],
+};
 
 const isInBounds = (b) => b.x > -8 && b.x < WORLD_WIDTH + 8 && b.y > -8 && b.y < WORLD_HEIGHT + 8;
 
@@ -38,8 +43,43 @@ export function castSpell(state, targetX, targetY) {
   state.spellCooldown = cooldown;
 }
 
-function recordEnemyDamage(state, target, amount) {
-  if (damageEnemy(target, amount)) {
+function addShake(state, intensity, duration) {
+  state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+  state.shakeTimer = Math.max(state.shakeTimer, duration);
+}
+
+function spawnDeathParticles(state, target, element) {
+  const palette = PARTICLE_COLORS[element] ?? PARTICLE_COLORS.fire;
+  const count = target.isBoss ? 18 : 8;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 28 + Math.random() * 44;
+    state.particles.push({
+      x: target.x, y: target.y,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      size: Math.random() < 0.5 ? 2 : 3,
+      color: palette[i % palette.length],
+      life: 0.28 + Math.random() * 0.2,
+    });
+  }
+}
+
+function spawnDamageNumber(state, target, amount, element) {
+  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(1).replace(/\.0$/, '');
+  state.damageNumbers.push({
+    x: target.x + (Math.random() - 0.5) * 6,
+    y: target.y - (target.isBoss ? 22 : 12),
+    text,
+    color: ELEMENTS[element]?.color ?? '#fff4d6',
+    life: 0.55,
+  });
+}
+
+function recordEnemyDamage(state, target, amount, element, knockX = 0, knockY = 0) {
+  spawnDamageNumber(state, target, amount, element);
+  if (damageEnemy(target, amount, knockX, knockY)) {
+    spawnDeathParticles(state, target, element);
+    addShake(state, target.isBoss ? 5 : 1.5, target.isBoss ? 0.35 : 0.1);
     const level = target.isBoss ? BOSS_STAGE : target.level;
     if (!state.discoveredMonsters.has(level)) {
       state.discoveredMonsters.add(level);
@@ -64,7 +104,10 @@ function chainLightning(state, firstTarget, damage, jumps) {
       life: LIGHTNING_ARC_LIFETIME,
     });
     hit.add(target);
-    recordEnemyDamage(state, target, damage * LIGHTNING_CHAIN_DAMAGE_RATIO);
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    recordEnemyDamage(state, target, damage * LIGHTNING_CHAIN_DAMAGE_RATIO, 'lightning', dx / dist * 65, dy / dist * 65);
     origin = target;
   }
 }
@@ -84,6 +127,7 @@ function hurtPlayer(state) {
   if (state.player.hurtTimer > 0) return;
   state.player.health -= 1;
   state.player.hurtTimer = HURT_COOLDOWN;
+  addShake(state, 3, 0.2);
   if (state.player.health <= 0) {
     state.defeated = true;
     state.deaths++;
@@ -104,17 +148,17 @@ const ON_HIT = {
     ball.hitsRemaining--;
     target.slowTimer = Math.max(target.slowTimer ?? 0, ball.chillDuration);
     const damage = ball.damage * (wasChilled ? 1 + iceFrostbiteBonus(state.player.upgrades.frost) : 1);
-    recordEnemyDamage(state, target, damage);
+    recordEnemyDamage(state, target, damage, 'ice', ball.vx / ball.speed * 70, ball.vy / ball.speed * 70);
     if (ball.hitsRemaining <= 0 || target.isBoss) ball.range = 0;
   },
   lightning(state, ball, target) {
     ball.range = 0;
-    recordEnemyDamage(state, target, ball.damage);
+    recordEnemyDamage(state, target, ball.damage, 'lightning', ball.vx / ball.speed * 75, ball.vy / ball.speed * 75);
     chainLightning(state, target, ball.damage, ball.jumps);
   },
   fire(state, ball, target) {
     ball.range = 0;
-    recordEnemyDamage(state, target, ball.damage);
+    recordEnemyDamage(state, target, ball.damage, 'fire', ball.vx / ball.speed * 75, ball.vy / ball.speed * 75);
   },
 };
 
@@ -175,6 +219,12 @@ export function updateCombat(state, dt, heldDirections) {
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
+  state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  if (state.shakeTimer <= 0) state.shakeIntensity = 0;
+  for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
+  state.particles = state.particles.filter(p => p.life > 0);
+  for (const d of state.damageNumbers) { d.y -= 18 * dt; d.life -= dt; }
+  state.damageNumbers = state.damageNumbers.filter(d => d.life > 0);
   updateLightningArcs(state, dt);
   if (state.monsters.length > 0) {
     updateEnemies(state, dt);
