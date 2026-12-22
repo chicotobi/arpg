@@ -25,7 +25,7 @@ const LIGHTNING_UPGRADES = [
 export const ELEMENTS = {
   fire: { label: 'FIRE', color: '#ff832e', upgrades: FIRE_UPGRADES },
   ice: { label: 'ICE', color: '#65dcff', upgrades: ICE_UPGRADES },
-  lightning: { label: 'LIGHTNING', color: '#ffe45c', upgrades: LIGHTNING_UPGRADES },
+  lightning: { label: 'BOLT', color: '#ffe45c', upgrades: LIGHTNING_UPGRADES },
 };
 
 export const ELEMENT_KEYS = Object.keys(ELEMENTS);

@@ -1,7 +1,7 @@
 import { HUD_DARK, HUD_LIGHT, IS_PREVIEW, VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 import { getScreen } from './progression.js';
-import { ELEMENT_KEYS } from './upgrades.js';
+import { ELEMENTS, ELEMENT_KEYS } from './upgrades.js';
 
 const BUTTON_HEIGHT = 26;
 const LABEL_SCALE = 2;
@@ -44,7 +44,7 @@ const SECTOR_START = (-Math.PI * 5) / 6;
 function elementButton(element, index) {
   const startAngle = SECTOR_START + index * SECTOR_ANGLE;
   return {
-    label: element.toUpperCase(),
+    label: ELEMENTS[element].label,
     action: `choose-${element}`,
     ariaLabel: `Start a new run with ${element} magic`,
     color: element,
@@ -148,17 +148,21 @@ const ELEMENT_SYMBOLS = {
 
 function drawElementSymbol(ctx, element, centerX, centerY, color) {
   const rows = ELEMENT_SYMBOLS[element];
-  const left = Math.round(centerX - rows[0].length / 2);
-  const top = Math.round(centerY - rows.length / 2);
-  ctx.fillStyle = color;
-  rows.forEach((row, py) => {
+  const s = 2;
+  const left = Math.round(centerX - (rows[0].length * s) / 2);
+  const top = Math.round(centerY - (rows.length * s) / 2);
+  const paint = (ox, oy) => rows.forEach((row, py) => {
     for (let px = 0; px < row.length; px++) {
-      if (row[px] === '1') ctx.fillRect(left + px, top + py, 2, 2);
+      if (row[px] === '1') ctx.fillRect(left + px * s + ox, top + py * s + oy, s, s);
     }
   });
+  ctx.fillStyle = HUD_DARK;
+  for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) paint(ox, oy);
+  ctx.fillStyle = color;
+  paint(0, 0);
   if (element === 'fire') {
     ctx.fillStyle = '#e87524';
-    ctx.fillRect(centerX, centerY, 2, 4);
+    ctx.fillRect(left + 3 * s, top + 4 * s, s, s * 2);
   }
 }
 
@@ -175,20 +179,31 @@ function drawSectorButton(ctx, button) {
   traceSector(radius);
   ctx.fillStyle = colors.shade;
   ctx.fill();
-  traceSector(radius - 3);
+  traceSector(radius - 4);
   ctx.fillStyle = colors.body;
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 7, startAngle + 0.08, endAngle - 0.08);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = colors.light;
+  ctx.stroke();
   traceSector(radius);
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
   ctx.strokeStyle = HUD_DARK;
   ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = HUD_DARK;
+  ctx.fill();
+  ctx.fillStyle = HUD_LIGHT;
+  ctx.fillRect(cx - 1, cy - 1, 2, 2);
 
   const midAngle = (startAngle + endAngle) / 2;
   const contentRadius = radius * 0.56;
   const sx = Math.round(cx + Math.cos(midAngle) * contentRadius);
   const sy = Math.round(cy + Math.sin(midAngle) * contentRadius);
   drawElementSymbol(ctx, button.element, sx, sy - 6, colors.glint);
-  drawPixelText(ctx, button.label, sx, sy + 6, { color: HUD_LIGHT, align: 'center', scale: 1, shadow: HUD_DARK });
+  outlinedText(ctx, button.label, sx, sy + 6, 1);
 }
 
 function drawCheckboxButton(ctx, button) {
