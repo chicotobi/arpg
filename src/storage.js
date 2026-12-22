@@ -91,3 +91,4 @@ export function recordRunHighscore(state, { cleared = false } = {}) {
   data.highscores = { ...(data.highscores ?? {}), [state.element]: candidate };
   writeStorage(data);
   return { isNewBest: true, record: candidate };
+}
