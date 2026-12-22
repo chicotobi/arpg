@@ -215,12 +215,6 @@ function formatRunTime(seconds) {
   return `${mins}:${secs}`;
 }
 
-function getRunKpis(state) {
-  const accuracy = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
-  const steps = Math.floor(state.distanceTraveled / 16);
-  return { time: formatRunTime(state.runTime), shots: state.shotsFired, hits: state.shotsHit, accuracy, steps };
-}
-
 function drawOverlay(ctx, state) {
   const screen = getScreen(state);
   if (screen === 'library') {
@@ -249,16 +243,16 @@ function drawOverlay(ctx, state) {
     // Between stages, celebrate the cleared stage under the logo.
     if (state.ready && state.nextLevelReady) text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 136, '#ffe45c');
     if (screen === 'pause') {
-      const kpi = getRunKpis(state);
-      text(ctx, `TIME ${kpi.time} • STEPS ${kpi.steps}`, 80, 128);
-      text(ctx, `SHOTS ${kpi.shots} • HITS ${kpi.hits}`, 80, 138);
-      text(ctx, `ACCURACY ${kpi.accuracy}%`, 80, 148);
+      text(ctx, `TIME ${formatRunTime(state.runTime)}`, 16, 128, HUD_LIGHT, { align: 'left' });
+      text(ctx, `MONSTERS ${state.score}`, 16, 138, HUD_LIGHT, { align: 'left' });
+      text(ctx, `DEATHS ${state.deaths}`, 16, 148, HUD_LIGHT, { align: 'left' });
     }
     // Run caption under the START / RESUME button; nothing to report before a run has started.
     if (state.runStarted) {
       const stage = state.stage === BOSS_STAGE ? 'BOSS' : `ST${state.stage}/${BOSS_STAGE - 1}`;
       const element = ELEMENTS[state.element].label;
-      text(ctx, `${element} • ${stage} • M ${state.score} • D ${state.deaths}`, MENU.x + MENU.width / 2, menuCaptionY());
+      const caption = screen === 'pause' ? `${element} • ${stage}` : `${element} • ${stage} • M ${state.score} • D ${state.deaths}`;
+      text(ctx, caption, MENU.x + MENU.width / 2, menuCaptionY());
     }
     if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 12, '#ffe45c', { scale: 2 });
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
@@ -273,11 +267,8 @@ function drawOverlay(ctx, state) {
   // levelComplete is only set after the boss, so it always means victory.
   if (screen === 'gameover' || screen === 'victory') {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    const kpi = getRunKpis(state);
-    text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, 26, '#ffe45c', { scale: 3 });
-    text(ctx, `DEATHS ${state.deaths} • MONSTERS ${state.score}`, VIEW_WIDTH / 2, 54);
-    text(ctx, `TIME ${kpi.time} • STEPS ${kpi.steps}`, VIEW_WIDTH / 2, 65);
-    text(ctx, `SHOTS ${kpi.shots} • HITS ${kpi.hits} (${kpi.accuracy}%)`, VIEW_WIDTH / 2, 76);
+    text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
+    text(ctx, `TIME ${formatRunTime(state.runTime)} • MONSTERS ${state.score} • DEATHS ${state.deaths}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
   }
 }
 

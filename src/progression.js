@@ -41,9 +41,6 @@ export function createGameState() {
     score: 0,
     deaths: 0,
     runTime: 0,
-    shotsFired: 0,
-    shotsHit: 0,
-    distanceTraveled: 0,
     cameraX: 0,
     cameraY: 0,
     skillPoints: 0,
@@ -78,9 +75,6 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.score = 0;
     state.deaths = 0;
     state.runTime = 0;
-    state.shotsFired = 0;
-    state.shotsHit = 0;
-    state.distanceTraveled = 0;
     state.discoveredMonsters = new Set();
     state.runStarted = false;
     state.element = null;

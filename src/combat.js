@@ -35,7 +35,6 @@ export function castSpell(state, targetX, targetY) {
     });
   }
   state.spellCooldown = cooldown;
-  state.shotsFired += count;
 }
 
 function recordEnemyDamage(state, target, amount) {
@@ -67,15 +66,12 @@ function chainLightning(state, firstTarget, damage, jumps) {
 
 function movePlayer(state, dt, heldDirections) {
   const { player } = state;
-  const prevX = player.x;
-  const prevY = player.y;
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
   player.x += dx / length * PLAYER_SPEED * dt;
   player.y += dy / length * PLAYER_SPEED * dt;
   clampToArena(player);
-  state.distanceTraveled += Math.hypot(player.x - prevX, player.y - prevY);
   centerCamera(state);
 }
 
@@ -124,13 +120,7 @@ function updateProjectiles(state, dt) {
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
-    if (target) {
-      if (!ball.countedHit) {
-        ball.countedHit = true;
-        state.shotsHit++;
-      }
-      ON_HIT[ball.element](state, ball, target);
-    }
+    if (target) ON_HIT[ball.element](state, ball, target);
   }
 }
 
