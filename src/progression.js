@@ -1,6 +1,7 @@
 import { BOSS_STAGE, HEALTH_MAX, PLAYER_START_X, WORLD_HEIGHT } from './constants.js';
 import { spawnStageEnemies } from './enemy.js';
 import { centerCamera } from './world.js';
+import { loadProgress } from './storage.js';
 
 export const MAX_PLAYER_LEVEL = 12;
 
@@ -19,6 +20,7 @@ export function xpNeededForLevel(level) {
 }
 
 export function createGameState() {
+  const { discoveredMonsters, highscores } = loadProgress();
   return {
     player: null,
     monsters: [],
@@ -34,7 +36,9 @@ export function createGameState() {
     paused: false,
     upgradeOpen: false,
     libraryOpen: false,
-    discoveredMonsters: new Set(),
+    discoveredMonsters,
+    highscores,
+    newBest: false,
     defeated: false,
     levelComplete: false,
     lastTime: 0,
@@ -75,10 +79,10 @@ export function resetRun(state, stage = state.stage, { keepProgress = false } = 
     state.score = 0;
     state.deaths = 0;
     state.runTime = 0;
-    state.discoveredMonsters = new Set();
     state.runStarted = false;
     state.element = null;
   }
+  state.newBest = false;
   const prev = keepProgress ? state.player : null;
   const maxHealth = prev ? prev.maxHealth : HEALTH_MAX;
   state.player = {

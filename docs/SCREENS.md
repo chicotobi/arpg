@@ -117,7 +117,7 @@ stateDiagram-v2
 | Level, XP, upgrades, max hearts | reset | kept |
 | Skillpoints | reset | kept |
 | Score (monsters), deaths, run time | reset | kept |
-| Monster library | reset | kept |
+| Monster library & highscores | kept (`localStorage`) | kept |
 | `runStarted` (menu caption, RESTART GAME) | cleared | kept |
 | Health | full | full |
 

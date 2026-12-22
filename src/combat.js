@@ -3,6 +3,7 @@ import { updateBosses } from './boss.js';
 import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
 import { getSpellStats, iceFrostbiteBonus } from './upgrades.js';
+import { recordRunHighscore, saveDiscoveredMonsters } from './storage.js';
 import { centerCamera, clampToArena } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
@@ -39,7 +40,11 @@ export function castSpell(state, targetX, targetY) {
 
 function recordEnemyDamage(state, target, amount) {
   if (damageEnemy(target, amount)) {
-    state.discoveredMonsters.add(target.isBoss ? BOSS_STAGE : target.level);
+    const level = target.isBoss ? BOSS_STAGE : target.level;
+    if (!state.discoveredMonsters.has(level)) {
+      state.discoveredMonsters.add(level);
+      saveDiscoveredMonsters(state.discoveredMonsters);
+    }
     state.score++;
     gainXp(state, target.xp);
   }
@@ -82,6 +87,7 @@ function hurtPlayer(state) {
   if (state.player.health <= 0) {
     state.defeated = true;
     state.deaths++;
+    state.newBest = recordRunHighscore(state, { cleared: false }).isNewBest;
   }
 }
 
@@ -186,7 +192,9 @@ export function updateCombat(state, dt, heldDirections) {
       for (let level = 1; level <= BOSS_STAGE; level++) {
         state.discoveredMonsters.add(level);
       }
+      saveDiscoveredMonsters(state.discoveredMonsters);
       state.levelComplete = true;
+      state.newBest = recordRunHighscore(state, { cleared: true }).isNewBest;
       return;
     }
     updateEnemyFireballs(state, dt);

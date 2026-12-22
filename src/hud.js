@@ -1,6 +1,6 @@
 import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { MAX_PLAYER_LEVEL, getScreen, xpNeededForLevel } from './progression.js';
-import { ELEMENTS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
+import { ELEMENTS, ELEMENT_KEYS, MAX_UPGRADE_RANK, choiceRect, getUpgrades } from './upgrades.js';
 import { drawMonster } from './renderers.js';
 import { groundPalette } from './world.js';
 import { MENU, drawCanvasButton, drawDirectionControls, getCanvasButtons, menuCaptionY } from './ui.js';
@@ -215,6 +215,11 @@ function formatRunTime(seconds) {
   return `${mins}:${secs}`;
 }
 
+function formatHighscore(record) {
+  const progress = record.cleared ? 'WIN' : `ST${record.stage}`;
+  return `${progress} ${formatRunTime(record.time)} M${record.monsters} D${record.deaths}`;
+}
+
 function drawOverlay(ctx, state) {
   const screen = getScreen(state);
   if (screen === 'library') {
@@ -254,7 +259,16 @@ function drawOverlay(ctx, state) {
       const caption = screen === 'pause' ? `${element} • ${stage}` : `${element} • ${stage} • M ${state.score} • D ${state.deaths}`;
       text(ctx, caption, MENU.x + MENU.width / 2, menuCaptionY());
     }
-    if (state.ready && !state.element) text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 12, '#ffe45c', { scale: 2 });
+    if (state.ready && !state.element) {
+      text(ctx, 'CHOOSE MAGIC', MENU.x + MENU.width / 2, 12, '#ffe45c', { scale: 2 });
+      let rowY = 121;
+      for (const key of ELEMENT_KEYS) {
+        const record = state.highscores?.[key];
+        if (!record) continue;
+        text(ctx, `${ELEMENTS[key].label} ${formatHighscore(record)}`, 16, rowY, ELEMENTS[key].color, { align: 'left' });
+        rowY += 7;
+      }
+    }
     text(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
   }
 
@@ -269,6 +283,12 @@ function drawOverlay(ctx, state) {
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     text(ctx, state.defeated ? 'GAME OVER' : 'CONGRATULATIONS!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 34, '#ffe45c', { scale: 3 });
     text(ctx, `TIME ${formatRunTime(state.runTime)} • MONSTERS ${state.score} • DEATHS ${state.deaths}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 8);
+    const best = state.highscores?.[state.element];
+    if (state.newBest) {
+      text(ctx, 'NEW BEST!', VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 1, '#ffe45c');
+    } else if (best) {
+      text(ctx, `BEST ${formatHighscore(best)}`, VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 1, '#8a8a8a');
+    }
   }
 }
 
