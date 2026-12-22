@@ -140,30 +140,21 @@ function outlinedText(ctx, text, x, y, scale) {
   drawPixelText(ctx, text, x, y, { color: HUD_LIGHT, align: 'center', scale });
 }
 
-const ELEMENT_SYMBOLS = {
-  fire: ['0001000', '0011100', '0111110', '0111110', '0111110', '0011100', '0010000'],
-  ice: ['1001001', '0101010', '0011100', '1110111', '0011100', '0101010', '1001001'],
-  lightning: ['0001100', '0001000', '0011000', '1111110', '0001100', '0001000', '0010000'],
-};
+const ELEMENT_SPRITES = new Image();
+ELEMENT_SPRITES.src = './elements.PNG';
+const ELEMENT_SPRITE_SIZE = 16;
+const ELEMENT_SPRITE_INDEX = { fire: 0, lightning: 1, ice: 2 };
 
-function drawElementSymbol(ctx, element, centerX, centerY, color) {
-  const rows = ELEMENT_SYMBOLS[element];
-  const s = 2;
-  const left = Math.round(centerX - (rows[0].length * s) / 2);
-  const top = Math.round(centerY - (rows.length * s) / 2);
-  const paint = (ox, oy) => rows.forEach((row, py) => {
-    for (let px = 0; px < row.length; px++) {
-      if (row[px] === '1') ctx.fillRect(left + px * s + ox, top + py * s + oy, s, s);
-    }
-  });
-  ctx.fillStyle = HUD_DARK;
-  for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) paint(ox, oy);
-  ctx.fillStyle = color;
-  paint(0, 0);
-  if (element === 'fire') {
-    ctx.fillStyle = '#e87524';
-    ctx.fillRect(left + 3 * s, top + 4 * s, s, s * 2);
-  }
+function drawElementSymbol(ctx, element, centerX, centerY) {
+  if (!ELEMENT_SPRITES.complete || ELEMENT_SPRITES.naturalWidth === 0) return;
+  const spriteIndex = ELEMENT_SPRITE_INDEX[element];
+  if (spriteIndex === undefined) return;
+  const size = ELEMENT_SPRITE_SIZE;
+  ctx.drawImage(
+    ELEMENT_SPRITES,
+    spriteIndex * size, 0, size, size,
+    Math.round(centerX - size / 2), Math.round(centerY - size / 2), size, size,
+  );
 }
 
 function drawSectorButton(ctx, button) {
@@ -202,7 +193,7 @@ function drawSectorButton(ctx, button) {
   const contentRadius = radius * 0.56;
   const sx = Math.round(cx + Math.cos(midAngle) * contentRadius);
   const sy = Math.round(cy + Math.sin(midAngle) * contentRadius);
-  drawElementSymbol(ctx, button.element, sx, sy - 6, colors.glint);
+  drawElementSymbol(ctx, button.element, sx, sy - 6);
   outlinedText(ctx, button.label, sx, sy + 6, 1);
 }
 
