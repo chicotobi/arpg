@@ -74,7 +74,7 @@ export function startStage(state, showReady = true) {
   state.upgradeOpen = false;
   state.libraryOpen = false;
   state.world = createWorld(state.stage);
-  state.monsters = spawnStageEnemies(state.stage);
+  state.monsters = spawnStageEnemies(state.stage, state.world);
 }
 
 // A new run (page load, RESTART GAME) wipes all progress, stats and the monster library.

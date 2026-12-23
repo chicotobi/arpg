@@ -4,8 +4,9 @@ import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
 import { ELEMENTS, getSpellStats, iceFrostbiteBonus } from './upgrades.js';
 import { recordRunHighscore, saveDiscoveredMonsters } from './storage.js';
-import { centerCamera, clampToArena, getHazardAt, hitsStone } from './world.js';
+import { centerCamera, clampToArena, getHazardAt, hitsObstacle, resolveObstacles } from './world.js';
 
+const PLAYER_RADIUS = 6;
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
@@ -129,6 +130,7 @@ function movePlayer(state, dt, heldDirections) {
   player.y += player.vy * dt;
   if (dx !== 0) player.facing = dx;
   player.walkTime = dx || dy ? (player.walkTime ?? 0) + dt : 0;
+  resolveObstacles(player, state.world, PLAYER_RADIUS);
   clampToArena(player);
   centerCamera(state);
   if (hazard === 'lava') hurtPlayer(state);
@@ -174,10 +176,12 @@ const ON_HIT = {
 
 function updateProjectiles(state, dt) {
   for (const ball of state.projectiles) {
+    const prevX = ball.x;
+    const prevY = ball.y;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.range -= ball.speed * dt;
-    if (hitsStone(state.world, ball.x, ball.y)) { ball.range = 0; continue; }
+    if (hitsObstacle(state.world, ball.x, ball.y, prevX, prevY)) { ball.range = 0; continue; }
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
@@ -192,10 +196,12 @@ function updateLightningArcs(state, dt) {
 
 function updateEnemyFireballs(state, dt) {
   for (const ball of state.enemyFireballs) {
+    const prevX = ball.x;
+    const prevY = ball.y;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
-    if (hitsStone(state.world, ball.x, ball.y)) { ball.life = 0; continue; }
+    if (hitsObstacle(state.world, ball.x, ball.y, prevX, prevY)) { ball.life = 0; continue; }
     if (Math.hypot(ball.x - state.player.x, ball.y - state.player.y) < 11) {
       ball.life = 0;
       hurtPlayer(state);

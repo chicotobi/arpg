@@ -4,13 +4,13 @@ import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawL
 const PROJECTILE_DRAWERS = { fire: drawFireball, ice: drawIceShard, lightning: drawLightningBolt };
 
 const BIOMES = {
-  1: { name: 'MEADOW', base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d', tree: ['#1f6538', '#2c8545', '#48a951'], stone: ['#777c78', '#9b9e91', '#c0bd9e'], trees: 34, stones: 40 },
-  2: { name: 'TUNDRA', base: '#79a8d8', grass: '#6192c4', border: '#4f7ead', tree: ['#2b5e73', '#498299', '#d8fbff'], stone: ['#5c7b96', '#86acc7', '#d8fbff'], trees: 24, stones: 34, hazard: 'ice', ambient: '#d8fbff' },
-  3: { name: 'AUTUMN', base: '#b88844', grass: '#996d30', border: '#875c28', tree: ['#8f3324', '#c45824', '#e89635'], stone: ['#6b6156', '#8c8070', '#b5a996'], trees: 36, stones: 38 },
-  4: { name: 'BOG', base: '#496e52', grass: '#385740', border: '#344d3b', tree: ['#243d2d', '#34523b', '#4d6e4c'], trunk: ['#3d2e24', '#524032'], stone: ['#4d5c50', '#697a6b', '#8ea18c'], trees: 28, stones: 36, hazard: 'mud', ambient: '#c9f5a8' },
-  5: { name: 'DUNES', base: '#d4b06a', grass: '#bd9651', border: '#a67f41', tree: ['#3f6b36', '#568c46', '#79b05d'], trunk: ['#6e5135', '#876542'], stone: ['#9e7648', '#bf925c', '#dbba86'], trees: 16, stones: 30 },
-  6: { name: 'CRYPT', base: '#585269', grass: '#474157', border: '#3d374d', tree: ['#383447', '#4d4761', '#6b6582'], trunk: ['#2e2a3b', '#413c52'], stone: ['#484457', '#666178', '#8e89a3'], trees: 20, stones: 46 },
-  7: { name: 'ASHLANDS', base: '#4a4240', grass: '#383130', border: '#302928', tree: ['#292221', '#3d3230', '#594744'], trunk: ['#241e1d', '#362d2b'], stone: ['#36302f', '#524947', '#ff832e'], trees: 18, stones: 44, hazard: 'lava', ambient: '#ff832e' },
+  1: { name: 'MEADOW', base: '#56bd58', grass: '#3e9e49', border: '#4a9f4d', tree: ['#1f6538', '#2c8545', '#48a951'], stone: ['#777c78', '#9b9e91', '#c0bd9e'], trees: 14, stones: 16 },
+  2: { name: 'TUNDRA', base: '#79a8d8', grass: '#6192c4', border: '#4f7ead', tree: ['#2b5e73', '#498299', '#d8fbff'], stone: ['#5c7b96', '#86acc7', '#d8fbff'], trees: 10, stones: 14, hazard: 'ice', ambient: '#d8fbff' },
+  3: { name: 'AUTUMN', base: '#b88844', grass: '#996d30', border: '#875c28', tree: ['#8f3324', '#c45824', '#e89635'], stone: ['#6b6156', '#8c8070', '#b5a996'], trees: 16, stones: 14 },
+  4: { name: 'BOG', base: '#496e52', grass: '#385740', border: '#344d3b', tree: ['#243d2d', '#34523b', '#4d6e4c'], trunk: ['#3d2e24', '#524032'], stone: ['#4d5c50', '#697a6b', '#8ea18c'], trees: 12, stones: 14, hazard: 'mud', ambient: '#c9f5a8' },
+  5: { name: 'DUNES', base: '#d4b06a', grass: '#bd9651', border: '#a67f41', tree: ['#3f6b36', '#568c46', '#79b05d'], trunk: ['#6e5135', '#876542'], stone: ['#9e7648', '#bf925c', '#dbba86'], trees: 7, stones: 12 },
+  6: { name: 'CRYPT', base: '#585269', grass: '#474157', border: '#3d374d', tree: ['#383447', '#4d4761', '#6b6582'], trunk: ['#2e2a3b', '#413c52'], stone: ['#484457', '#666178', '#8e89a3'], trees: 8, stones: 18 },
+  7: { name: 'ASHLANDS', base: '#4a4240', grass: '#383130', border: '#302928', tree: ['#292221', '#3d3230', '#594744'], trunk: ['#241e1d', '#362d2b'], stone: ['#36302f', '#524947', '#ff832e'], trees: 8, stones: 18, hazard: 'lava', ambient: '#ff832e' },
   8: { name: 'SANCTUM', base: '#7a2c2c', grass: '#612121', border: '#541a1a', tree: ['#3d1818', '#572222', '#752e2e'], stone: ['#4a2020', '#6e3232', '#9e5050'], trees: 0, stones: 0, bossArena: true, ambient: '#ff832e' },
 };
 const HAZARD_COLORS = {
@@ -44,29 +44,42 @@ export function centerCamera(state) {
 }
 
 const clearOfStart = (x, y, pad = 42) => Math.hypot(x - PLAYER_START_X, y - WORLD_HEIGHT / 2) > pad;
+const clearOfCenter = (x, y, pad = 26) => Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) > pad;
+const SCENERY_GAP = 18;
 
-function placeScenery(count, marginX, marginY, minSize, span) {
+function placeScenery(count, marginX, marginY, minSize, span, radiusScale, placed) {
   const items = [];
-  for (let i = 0; i < count * 3 && items.length < count; i++) {
+  for (let i = 0; i < count * 12 && items.length < count; i++) {
+    const size = minSize + Math.random() * span;
+    const r = radiusScale * size;
     const x = marginX + Math.random() * (WORLD_WIDTH - marginX * 2);
     const y = marginY + Math.random() * (WORLD_HEIGHT - marginY * 2);
-    if (clearOfStart(x, y)) items.push({ x, y, size: minSize + Math.random() * span });
+    if (!clearOfStart(x, y, 42 + r) || !clearOfCenter(x, y, 22 + r)) continue;
+    if (placed.some(o => Math.hypot(x - o.x, y - o.y) < r + o.r + SCENERY_GAP)) continue;
+    const item = { x, y, size, r };
+    items.push(item);
+    placed.push(item);
   }
   return items;
 }
 
 export function createWorld(stage = 1) {
   const biome = groundPalette(stage);
+  const obstacles = [];
   const stones = biome.bossArena
-    ? [[110, 76], [530, 76], [110, 284], [530, 284], [320, 56], [320, 304]].map(([x, y]) => ({ x, y, size: 1.2 }))
-    : placeScenery(biome.stones, 18, 18, 0.7, 0.55);
+    ? [[110, 76], [530, 76], [110, 284], [530, 284], [320, 56], [320, 304]].map(([x, y]) => ({ x, y, size: 1.2, r: 7.2 }))
+    : placeScenery(biome.stones, 26, 26, 0.7, 0.55, 6, obstacles);
+  if (biome.bossArena) obstacles.push(...stones);
+  const trees = placeScenery(biome.trees, 28, 26, 0.8, 0.45, 7, obstacles);
   const hazards = [];
   if (biome.hazard) {
-    for (let i = 0; i < 24 && hazards.length < 7; i++) {
+    for (let i = 0; i < 40 && hazards.length < 7; i++) {
       const x = 60 + Math.random() * (WORLD_WIDTH - 120);
       const y = 44 + Math.random() * (WORLD_HEIGHT - 88);
       const r = 16 + Math.random() * 14;
-      if (clearOfStart(x, y, r + 32)) hazards.push({ x, y, r, type: biome.hazard });
+      if (!clearOfStart(x, y, r + 32) || !clearOfCenter(x, y, r + 18)) continue;
+      if (hazards.some(h => Math.hypot(x - h.x, y - h.y) < r + h.r + 12)) continue;
+      hazards.push({ x, y, r, type: biome.hazard });
     }
   }
   const ambient = biome.ambient ? Array.from({ length: 10 }, () => ({
@@ -76,8 +89,9 @@ export function createWorld(stage = 1) {
   })) : [];
   return {
     grass: Array.from({ length: 950 }, () => [Math.random() * WORLD_WIDTH, Math.random() * WORLD_HEIGHT]),
-    trees: placeScenery(biome.trees, 28, 18, 0.8, 0.45),
+    trees,
     stones,
+    obstacles,
     hazards,
     ambient,
   };
@@ -89,8 +103,41 @@ export function getHazardAt(world, x, y) {
   return hit ? hit.type : null;
 }
 
-export function hitsStone(world, x, y) {
-  return Boolean(world?.stones?.some(s => Math.hypot(x - s.x, y - s.y) < 6 * s.size));
+export function overlapsObstacle(world, x, y, radius = 0) {
+  return Boolean(world?.obstacles?.some(o => Math.hypot(x - o.x, y - o.y) < o.r + radius));
+}
+
+export function resolveObstacles(entity, world, radius) {
+  if (!world?.obstacles?.length) return;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const o of world.obstacles) {
+      const dx = entity.x - o.x;
+      const dy = entity.y - o.y;
+      const minDist = radius + o.r;
+      const distSq = dx * dx + dy * dy;
+      if (distSq >= minDist * minDist) continue;
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const push = minDist - dist;
+        entity.x += (dx / dist) * push;
+        entity.y += (dy / dist) * push;
+      } else {
+        entity.x += minDist;
+      }
+    }
+  }
+}
+
+function segmentHitsCircle(cx, cy, r, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq > 0 ? clamp(((cx - x1) * dx + (cy - y1) * dy) / lenSq, 0, 1) : 0;
+  return Math.hypot(cx - (x1 + dx * t), cy - (y1 + dy * t)) < r;
+}
+
+export function hitsObstacle(world, x, y, prevX = x, prevY = y) {
+  return Boolean(world?.obstacles?.some(o => segmentHitsCircle(o.x, o.y, o.r, prevX, prevY, x, y)));
 }
 
 function drawHorizontalWall(ctx, worldY, cameraX, cameraY, ground) {

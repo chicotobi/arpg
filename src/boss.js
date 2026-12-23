@@ -1,13 +1,13 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { clampToArena } from './world.js';
-import { createEnemy } from './enemy.js';
+import { clampToArena, resolveObstacles } from './world.js';
+import { createEnemy, ENEMY_RADIUS } from './enemy.js';
 
 const BOSS_MOVE_RATE = 0.12;
 const BOSS_FIREBALL_INTERVAL = 3.5;
 const BOSS_FIREBALL_SPEED = 52;
 const BOSS_MINION_INTERVAL = 8;
 
-function spawnMinions(boss) {
+function spawnMinions(boss, world) {
   const healthRatio = boss.hp / boss.maxHp;
   const level = healthRatio > 0.5 ? 2 : healthRatio > 0.25 ? 4 : 6;
   return Array.from({ length: 3 }, (_, index) => {
@@ -16,6 +16,7 @@ function spawnMinions(boss) {
     minion.x = boss.x + Math.cos(angle) * 38;
     minion.y = boss.y + Math.sin(angle) * 38;
     minion.aggro = true;
+    resolveObstacles(minion, world, ENEMY_RADIUS);
     clampToArena(minion);
     return minion;
   });
@@ -56,7 +57,7 @@ export function updateBosses(state, dt) {
 
     boss.minionTimer -= dt;
     if (boss.minionTimer <= 0) {
-      spawned.push(...spawnMinions(boss));
+      spawned.push(...spawnMinions(boss, state.world));
       boss.minionTimer = BOSS_MINION_INTERVAL;
     }
   }

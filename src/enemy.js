@@ -1,6 +1,7 @@
 import { BOSS_STAGE, PLAYER_START_X, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { clampToArena, getHazardAt } from './world.js';
+import { clampToArena, getHazardAt, overlapsObstacle, resolveObstacles } from './world.js';
 
+export const ENEMY_RADIUS = 8;
 const CONTACT_RANGE = 15;
 const HIT_RADIUS = 12;
 const HIT_COOLDOWN = 0.12;
@@ -31,13 +32,21 @@ function createBoss() {
   return boss;
 }
 
-function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
+function isClearSpawn(x, y, world, existing) {
+  if (overlapsObstacle(world, x, y, ENEMY_RADIUS + 2)) return false;
+  return !existing.some(other => Math.hypot(x - other.x, y - other.y) < ENEMY_RADIUS * 2);
+}
+
+function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY, world, existing) {
   let bestPosition = { x: fallbackX, y: fallbackY };
-  let bestDistance = Math.hypot(fallbackX - PLAYER_START_X, fallbackY - WORLD_HEIGHT / 2);
+  let bestDistance = isClearSpawn(fallbackX, fallbackY, world, existing)
+    ? Math.hypot(fallbackX - PLAYER_START_X, fallbackY - WORLD_HEIGHT / 2)
+    : -1;
 
   for (let attempt = 0; attempt < SPAWN_POSITION_ATTEMPTS; attempt++) {
     const x = 20 + Math.random() * (WORLD_WIDTH - 40);
     const y = 20 + Math.random() * (WORLD_HEIGHT - 40);
+    if (!isClearSpawn(x, y, world, existing)) continue;
     const distance = Math.hypot(x - PLAYER_START_X, y - WORLD_HEIGHT / 2);
 
     if (distance >= minPlayerDistance) return { x, y };
@@ -52,7 +61,7 @@ function findSpawnPosition(minPlayerDistance, fallbackX, fallbackY) {
   return bestPosition;
 }
 
-export function spawnStageEnemies(stage) {
+export function spawnStageEnemies(stage, world) {
   if (stage === BOSS_STAGE) return [createBoss()];
 
   const enemyCount = 10 * stage;
@@ -78,9 +87,13 @@ export function spawnStageEnemies(stage) {
       safeDistance,
       Math.min(WORLD_WIDTH - 20, fallbackX),
       Math.max(20, Math.min(WORLD_HEIGHT - 20, fallbackY)),
+      world,
+      enemies,
     );
     enemy.x = position.x;
     enemy.y = position.y;
+    resolveObstacles(enemy, world, ENEMY_RADIUS);
+    clampToArena(enemy);
     enemies.push(enemy);
   }
   return enemies;
@@ -99,6 +112,7 @@ export function updateEnemy(enemy, player, dt, world) {
     enemy.kbVx *= damp;
     enemy.kbVy *= damp;
     if (Math.hypot(enemy.kbVx, enemy.kbVy) < 2) { enemy.kbVx = 0; enemy.kbVy = 0; }
+    resolveObstacles(enemy, world, ENEMY_RADIUS);
     clampToArena(enemy);
   }
   const dx = player.x - enemy.x;
@@ -113,8 +127,9 @@ export function updateEnemy(enemy, player, dt, world) {
   enemy.y += dy / distance * speed * dt;
   enemy.walkTime = (enemy.walkTime ?? 0) + dt * (enemy.slowTimer > 0 ? 0.5 : 1);
   enemy.facing = dx < 0 ? -1 : 1;
+  resolveObstacles(enemy, world, ENEMY_RADIUS);
   clampToArena(enemy);
-  return distance < CONTACT_RANGE;
+  return Math.hypot(player.x - enemy.x, player.y - enemy.y) < CONTACT_RANGE;
 }
 
 export function canHitEnemy(enemy, x, y) {
