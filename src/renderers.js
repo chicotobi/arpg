@@ -25,24 +25,26 @@ function scaledRect(ctx, x, y, size, rx, ry, w, h) {
   ctx.fillRect(left, top, Math.round(x + (rx + w) * size) - left, Math.round(y + (ry + h) * size) - top);
 }
 
-export function drawTree(ctx, tree) {
+export function drawTree(ctx, tree, biome) {
   const { x, y, size } = tree;
   const rect = (rx, ry, w, h) => scaledRect(ctx, x, y, size, rx, ry, w, h);
-  ctx.fillStyle = '#39743a'; rect(-8, 8, 16, 3);
-  ctx.fillStyle = '#5b3827'; rect(-3, 0, 6, 12);
-  ctx.fillStyle = '#75482d'; rect(-1, 2, 2, 8);
-  ctx.fillStyle = '#1f6538'; rect(-10, -5, 20, 12);
-  ctx.fillStyle = '#2c8545'; rect(-8, -10, 16, 12);
-  ctx.fillStyle = '#48a951'; rect(-4, -13, 9, 8);
+  const t = biome?.tree ?? ['#1f6538', '#2c8545', '#48a951'];
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'; rect(-8, 8, 16, 3);
+  ctx.fillStyle = biome?.trunk?.[0] ?? '#5b3827'; rect(-3, 0, 6, 12);
+  ctx.fillStyle = biome?.trunk?.[1] ?? '#75482d'; rect(-1, 2, 2, 8);
+  ctx.fillStyle = t[0]; rect(-10, -5, 20, 12);
+  ctx.fillStyle = t[1]; rect(-8, -10, 16, 12);
+  ctx.fillStyle = t[2]; rect(-4, -13, 9, 8);
 }
 
-export function drawStone(ctx, stone) {
+export function drawStone(ctx, stone, biome) {
   const { x, y, size } = stone;
   const rect = (rx, ry, w, h) => scaledRect(ctx, x, y, size, rx, ry, w, h);
-  ctx.fillStyle = '#397b43'; rect(-6, 3, 12, 3);
-  ctx.fillStyle = '#777c78'; rect(-6, -2, 12, 6);
-  ctx.fillStyle = '#9b9e91'; rect(-4, -5, 8, 5);
-  ctx.fillStyle = '#c0bd9e'; rect(-2, -4, 4, 2);
+  const s = biome?.stone ?? ['#777c78', '#9b9e91', '#c0bd9e'];
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'; rect(-6, 3, 12, 3);
+  ctx.fillStyle = s[0]; rect(-6, -2, 12, 6);
+  ctx.fillStyle = s[1]; rect(-4, -5, 8, 5);
+  ctx.fillStyle = s[2]; rect(-2, -4, 4, 2);
 }
 
 export function drawMonster(ctx, monster) {

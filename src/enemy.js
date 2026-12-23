@@ -1,5 +1,5 @@
 import { BOSS_STAGE, PLAYER_START_X, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
-import { clampToArena } from './world.js';
+import { clampToArena, getHazardAt } from './world.js';
 
 const CONTACT_RANGE = 15;
 const HIT_RADIUS = 12;
@@ -87,7 +87,7 @@ export function spawnStageEnemies(stage) {
 }
 
 // Returns true when the enemy is touching the player this frame.
-export function updateEnemy(enemy, player, dt) {
+export function updateEnemy(enemy, player, dt, world) {
   enemy.hitTimer = Math.max(0, enemy.hitTimer - dt);
   enemy.flashTimer = Math.max(0, (enemy.flashTimer ?? 0) - dt);
   enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - dt);
@@ -107,7 +107,8 @@ export function updateEnemy(enemy, player, dt) {
   if (!enemy.aggro && distance <= enemy.aggroRange) enemy.aggro = true;
   if (!enemy.aggro) return false;
 
-  const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1);
+  const mud = getHazardAt(world, enemy.x, enemy.y) === 'mud' ? 0.6 : 1;
+  const speed = enemy.speed * (enemy.slowTimer > 0 ? 0.5 : 1) * mud;
   enemy.x += dx / distance * speed * dt;
   enemy.y += dy / distance * speed * dt;
   enemy.walkTime = (enemy.walkTime ?? 0) + dt * (enemy.slowTimer > 0 ? 0.5 : 1);

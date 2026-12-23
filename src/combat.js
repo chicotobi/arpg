@@ -4,7 +4,7 @@ import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
 import { ELEMENTS, getSpellStats, iceFrostbiteBonus } from './upgrades.js';
 import { recordRunHighscore, saveDiscoveredMonsters } from './storage.js';
-import { centerCamera, clampToArena } from './world.js';
+import { centerCamera, clampToArena, getHazardAt, hitsStone } from './world.js';
 
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
@@ -113,12 +113,25 @@ function movePlayer(state, dt, heldDirections) {
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
-  player.x += dx / length * PLAYER_SPEED * dt;
-  player.y += dy / length * PLAYER_SPEED * dt;
+  const hazard = getHazardAt(state.world, player.x, player.y);
+  const speed = PLAYER_SPEED * (hazard === 'mud' ? 0.65 : 1);
+  const targetVx = dx / length * speed;
+  const targetVy = dy / length * speed;
+  if (hazard === 'ice') {
+    const blend = Math.min(1, dt * 4);
+    player.vx = (player.vx ?? 0) + (targetVx - (player.vx ?? 0)) * blend;
+    player.vy = (player.vy ?? 0) + (targetVy - (player.vy ?? 0)) * blend;
+  } else {
+    player.vx = targetVx;
+    player.vy = targetVy;
+  }
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
   if (dx !== 0) player.facing = dx;
   player.walkTime = dx || dy ? (player.walkTime ?? 0) + dt : 0;
   clampToArena(player);
   centerCamera(state);
+  if (hazard === 'lava') hurtPlayer(state);
 }
 
 function hurtPlayer(state) {
@@ -134,7 +147,7 @@ function hurtPlayer(state) {
 
 function updateEnemies(state, dt) {
   for (const monster of state.monsters) {
-    if (updateEnemy(monster, state.player, dt)) hurtPlayer(state);
+    if (updateEnemy(monster, state.player, dt, state.world)) hurtPlayer(state);
   }
 }
 
@@ -164,6 +177,7 @@ function updateProjectiles(state, dt) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.range -= ball.speed * dt;
+    if (hitsStone(state.world, ball.x, ball.y)) { ball.range = 0; continue; }
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
@@ -181,6 +195,7 @@ function updateEnemyFireballs(state, dt) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
+    if (hitsStone(state.world, ball.x, ball.y)) { ball.life = 0; continue; }
     if (Math.hypot(ball.x - state.player.x, ball.y - state.player.y) < 11) {
       ball.life = 0;
       hurtPlayer(state);
@@ -217,6 +232,10 @@ export function updateCombat(state, dt, heldDirections) {
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.player.castTimer = Math.max(0, (state.player.castTimer ?? 0) - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
+  for (const a of state.world.ambient) {
+    a.x = (a.x + a.vx * dt + WORLD_WIDTH) % WORLD_WIDTH;
+    a.y = (a.y + a.vy * dt + WORLD_HEIGHT) % WORLD_HEIGHT;
+  }
   for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
   state.particles = state.particles.filter(p => p.life > 0);
   for (const d of state.damageNumbers) { d.y -= 18 * dt; d.life -= dt; }
