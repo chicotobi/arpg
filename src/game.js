@@ -4,13 +4,12 @@ import { drawHud } from './hud.js';
 import { createGameState, getScreen, MAX_PLAYER_LEVEL, resetRun, startStage } from './progression.js';
 import { createInput } from './input.js';
 import { ELEMENTS, applyUpgrade, choiceAt, createUpgrades, getUpgrades } from './upgrades.js';
-import { createWorld, drawWorld } from './world.js';
+import { drawWorld } from './world.js';
 import { getCanvasButtons } from './ui.js';
 
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const state = createGameState();
-const world = createWorld();
 
 function reset(stage = state.stage, options) {
   resetRun(state, stage, options);
@@ -124,8 +123,8 @@ function frame(now) {
   state.lastTime = now;
   updateCanvasLabel();
   updateCombat(state, dt, input.heldDirections);
-  if (getScreen(state) === 'game') drawWorld(ctx, state, world);
-  drawHud(ctx, state, world, input.heldDirections);
+  if (getScreen(state) === 'game') drawWorld(ctx, state, state.world);
+  drawHud(ctx, state, state.world, input.heldDirections);
   requestAnimationFrame(frame);
 }
 

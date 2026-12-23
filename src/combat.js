@@ -4,8 +4,9 @@ import { canHitEnemy, damageEnemy, updateEnemy } from './enemy.js';
 import { advanceLevel, gainXp, getScreen } from './progression.js';
 import { ELEMENTS, getSpellStats, iceFrostbiteBonus } from './upgrades.js';
 import { recordRunHighscore, saveDiscoveredMonsters } from './storage.js';
-import { centerCamera, clampToArena } from './world.js';
+import { centerCamera, clampToArena, getHazardAt, hitsObstacle, resolveObstacles } from './world.js';
 
+const PLAYER_RADIUS = 6;
 const FIREBALL_WEDGE_ANGLE = Math.PI / 3;
 const HURT_COOLDOWN = 0.85;
 const HEART_PICKUP_RANGE = 14;
@@ -41,6 +42,8 @@ export function castSpell(state, targetX, targetY) {
     });
   }
   state.spellCooldown = cooldown;
+  state.player.facing = targetX < state.player.x ? -1 : 1;
+  state.player.castTimer = 0.1;
 }
 
 function spawnDeathParticles(state, target, element) {
@@ -111,10 +114,26 @@ function movePlayer(state, dt, heldDirections) {
   const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
   const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
   const length = Math.hypot(dx, dy) || 1;
-  player.x += dx / length * PLAYER_SPEED * dt;
-  player.y += dy / length * PLAYER_SPEED * dt;
+  const hazard = getHazardAt(state.world, player.x, player.y);
+  const speed = PLAYER_SPEED * (hazard === 'mud' ? 0.65 : 1);
+  const targetVx = dx / length * speed;
+  const targetVy = dy / length * speed;
+  if (hazard === 'ice') {
+    const blend = Math.min(1, dt * 4);
+    player.vx = (player.vx ?? 0) + (targetVx - (player.vx ?? 0)) * blend;
+    player.vy = (player.vy ?? 0) + (targetVy - (player.vy ?? 0)) * blend;
+  } else {
+    player.vx = targetVx;
+    player.vy = targetVy;
+  }
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+  if (dx !== 0) player.facing = dx;
+  player.walkTime = dx || dy ? (player.walkTime ?? 0) + dt : 0;
+  resolveObstacles(player, state.world, PLAYER_RADIUS);
   clampToArena(player);
   centerCamera(state);
+  if (hazard === 'lava') hurtPlayer(state);
 }
 
 function hurtPlayer(state) {
@@ -130,7 +149,7 @@ function hurtPlayer(state) {
 
 function updateEnemies(state, dt) {
   for (const monster of state.monsters) {
-    if (updateEnemy(monster, state.player, dt)) hurtPlayer(state);
+    if (updateEnemy(monster, state.player, dt, state.world)) hurtPlayer(state);
   }
 }
 
@@ -157,9 +176,12 @@ const ON_HIT = {
 
 function updateProjectiles(state, dt) {
   for (const ball of state.projectiles) {
+    const prevX = ball.x;
+    const prevY = ball.y;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.range -= ball.speed * dt;
+    if (hitsObstacle(state.world, ball.x, ball.y, prevX, prevY)) { ball.range = 0; continue; }
     const target = state.monsters.find(monster =>
       (!ball.hitEnemies || !ball.hitEnemies.has(monster)) && canHitEnemy(monster, ball.x, ball.y),
     );
@@ -174,9 +196,12 @@ function updateLightningArcs(state, dt) {
 
 function updateEnemyFireballs(state, dt) {
   for (const ball of state.enemyFireballs) {
+    const prevX = ball.x;
+    const prevY = ball.y;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
+    if (hitsObstacle(state.world, ball.x, ball.y, prevX, prevY)) { ball.life = 0; continue; }
     if (Math.hypot(ball.x - state.player.x, ball.y - state.player.y) < 11) {
       ball.life = 0;
       hurtPlayer(state);
@@ -211,7 +236,12 @@ export function updateCombat(state, dt, heldDirections) {
   state.runTime += dt;
   movePlayer(state, dt, heldDirections);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
+  state.player.castTimer = Math.max(0, (state.player.castTimer ?? 0) - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
+  for (const a of state.world.ambient) {
+    a.x = (a.x + a.vx * dt + WORLD_WIDTH) % WORLD_WIDTH;
+    a.y = (a.y + a.vy * dt + WORLD_HEIGHT) % WORLD_HEIGHT;
+  }
   for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
   state.particles = state.particles.filter(p => p.life > 0);
   for (const d of state.damageNumbers) { d.y -= 18 * dt; d.life -= dt; }

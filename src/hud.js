@@ -30,16 +30,20 @@ function minimapTerrain(world, ground) {
   world.grass.forEach(([x, y], index) => {
     if (index % 6 === 0) ctx.fillRect(px(x), px(y), 1, 1);
   });
+  for (const h of world.hazards ?? []) {
+    ctx.fillStyle = h.type === 'lava' ? '#ff832e' : h.type === 'ice' ? '#d8fbff' : '#3d2e1e';
+    ctx.fillRect(px(h.x - h.r), px(h.y - h.r), Math.max(2, px(h.r * 2)), Math.max(2, px(h.r * 2)));
+  }
   for (const stone of world.stones) {
-    ctx.fillStyle = '#a8a58d';
+    ctx.fillStyle = ground.stone?.[1] ?? '#a8a58d';
     ctx.fillRect(px(stone.x), px(stone.y), 1, 1);
   }
   for (const tree of world.trees) {
     const x = px(tree.x);
     const y = px(tree.y);
-    ctx.fillStyle = '#1d4a2b';
+    ctx.fillStyle = ground.tree?.[0] ?? '#1d4a2b';
     ctx.fillRect(x, y, 2, 2);
-    ctx.fillStyle = '#3d8a4f';
+    ctx.fillStyle = ground.tree?.[2] ?? '#3d8a4f';
     ctx.fillRect(x, y, 1, 1);
   }
   minimapTerrainCache.set(ground, { world, canvas });
@@ -178,7 +182,7 @@ function drawStatus(ctx, state) {
   }
 
   const isBossStage = state.stage === BOSS_STAGE;
-  const stageLabel = isBossStage ? 'BOSS' : `${ELEMENTS[state.element].label} ${state.stage}/${BOSS_STAGE - 1}`;
+  const stageLabel = isBossStage ? 'SANCTUM' : `${groundPalette(state.stage).name} ${state.stage}/${BOSS_STAGE - 1}`;
   drawPixelText(ctx, stageLabel, VIEW_WIDTH / 2, 5, {
     color: isBossStage ? '#e95143' : ELEMENTS[state.element].color, align: 'center', shadow: HUD_DARK,
   });
@@ -246,7 +250,10 @@ function drawOverlay(ctx, state) {
       text(ctx, state.ready ? 'READY' : 'PAUSED', 80, 58, '#ffe45c', { scale: 3 });
     }
     // Between stages, celebrate the cleared stage under the logo.
-    if (state.ready && state.nextLevelReady) text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 136, '#ffe45c');
+    if (state.ready && state.nextLevelReady) {
+      text(ctx, `STAGE ${state.stage - 1} CLEAR!`, 80, 132, '#ffe45c');
+      text(ctx, `NEXT: ${groundPalette(state.stage).name}`, 80, 141, HUD_LIGHT);
+    }
     if (screen === 'pause') {
       text(ctx, `TIME ${formatRunTime(state.runTime)}`, 16, 128, HUD_LIGHT, { align: 'left' });
       text(ctx, `MONSTERS ${state.score}`, 16, 138, HUD_LIGHT, { align: 'left' });
