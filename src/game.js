@@ -28,6 +28,7 @@ function togglePause() {
   }
   if (state.ready) return;
   state.paused = !state.paused;
+  if (state.paused) input.clear();
 }
 
 const input = createInput({
@@ -123,6 +124,10 @@ function frame(now) {
   state.lastTime = now;
   updateCanvasLabel();
   updateCombat(state, dt, input.heldDirections);
+  if (getScreen(state) === 'game' && !state.heartContainer) {
+    const target = input.getCastTarget();
+    if (target) castSpell(state, target.x + state.cameraX, target.y + state.cameraY);
+  }
   if (getScreen(state) === 'game') drawWorld(ctx, state, state.world);
   drawHud(ctx, state, state.world, input.heldDirections);
   requestAnimationFrame(frame);

@@ -25,6 +25,7 @@ export const menuCaptionY = () => MENU.y + BUTTON_HEIGHT + 5;
 // One plus-shaped touch pad; the four arm rects are both the drawing and the hit areas.
 const DPAD = { cx: 34, cy: 146, arm: 20 };
 const half = DPAD.arm / 2;
+const DPAD_OUTER = DPAD.arm * 1.5;
 const DIRECTION_CONTROLS = [
   { direction: 'up', x: DPAD.cx - half, y: DPAD.cy - half - DPAD.arm },
   { direction: 'left', x: DPAD.cx - half - DPAD.arm, y: DPAD.cy - half },
@@ -118,11 +119,29 @@ export function isPointInButton(button, x, y) {
   return x >= bx && x <= bx + width && y >= by && y <= by + height;
 }
 
-export function getDirectionControlAt(x, y) {
-  return DIRECTION_CONTROLS.find(control =>
-    x >= control.x && x < control.x + control.width &&
-    y >= control.y && y < control.y + control.height,
-  )?.direction;
+export function isPointInDpad(x, y) {
+  return Math.abs(x - DPAD.cx) <= DPAD_OUTER && Math.abs(y - DPAD.cy) <= DPAD_OUTER;
+}
+
+export function getDirectionsForDpad(x, y) {
+  let dx = x - DPAD.cx;
+  let dy = y - DPAD.cy;
+  if (dx === 0 && dy === 0) return [];
+  if (Math.abs(dx) < half && Math.abs(dy) < half) {
+    return [Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')];
+  }
+  const maxAbs = Math.max(Math.abs(dx), Math.abs(dy));
+  if (maxAbs > DPAD_OUTER) {
+    const scale = DPAD_OUTER / maxAbs;
+    dx *= scale;
+    dy *= scale;
+  }
+  const directions = [];
+  if (dx <= -half) directions.push('left');
+  else if (dx >= half) directions.push('right');
+  if (dy <= -half) directions.push('up');
+  else if (dy >= half) directions.push('down');
+  return directions;
 }
 
 // Rect with 2px rounded (notched) corners.
@@ -367,6 +386,19 @@ export function drawDirectionControls(ctx, heldDirections) {
     drawArrow(ctx, control.direction, ax, ay);
   }
 
+  ctx.fillStyle = '#444444';
+  for (let i = 0; i < half; i++) {
+    const span = DPAD.arm - i * 2;
+    if (heldDirections.has('up')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, span, 1);
+    if (heldDirections.has('down')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy + half - 1 - i, span, 1);
+    if (heldDirections.has('left')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, 1, span);
+    if (heldDirections.has('right')) ctx.fillRect(DPAD.cx + half - 1 - i, DPAD.cy - half + i, 1, span);
+  }
+  ctx.fillStyle = HUD_DARK;
+  for (let i = 0; i < DPAD.arm; i++) {
+    ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, 1, 1);
+    ctx.fillRect(DPAD.cx + half - 1 - i, DPAD.cy - half + i, 1, 1);
+  }
   // Recessed hub in the middle of the cross.
   ctx.fillStyle = HUD_DARK;
   ctx.fillRect(DPAD.cx - 3, DPAD.cy - 3, 6, 6);

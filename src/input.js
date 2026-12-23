@@ -1,5 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
-import { getCanvasButtons, getDirectionControlAt, isPointInButton } from './ui.js';
+import { getCanvasButtons, getDirectionsForDpad, isPointInButton, isPointInDpad } from './ui.js';
 import { ELEMENT_KEYS } from './upgrades.js';
 
 const keyDirections = {
@@ -11,13 +11,31 @@ const keyDirections = {
 
 export function createInput({ canvas, getCamera, getState, canCast, canMove, onCast, onAction, onPause, isChoosing, onChoose, onButton }) {
   const heldDirections = new Set();
-  const keysByPointer = new Map();
+  const heldKeys = new Set();
+  const dpadPointers = new Map();
+  const castPointers = new Map();
+
+  function syncHeldDirections() {
+    heldDirections.clear();
+    for (const dir of heldKeys) heldDirections.add(dir);
+    for (const dirs of dpadPointers.values()) {
+      for (const dir of dirs) heldDirections.add(dir);
+    }
+  }
+
+  function toScreenPoint(event) {
+    const b = canvas.getBoundingClientRect();
+    if (b.height > b.width) {
+      return { screenX: (event.clientY - b.top) * VIEW_WIDTH / b.height, screenY: (b.right - event.clientX) * VIEW_HEIGHT / b.width };
+    }
+    return { screenX: (event.clientX - b.left) * VIEW_WIDTH / b.width, screenY: (event.clientY - b.top) * VIEW_HEIGHT / b.height };
+  }
 
   function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
-    const bounds = canvas.getBoundingClientRect();
-    const screenX = (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width;
-    const screenY = (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height;
+    screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+    const { screenX, screenY } = toScreenPoint(event);
     // Buttons may declare a larger `hit` area than they draw (e.g. the pause icon at the edge).
     const button = getCanvasButtons(getState()).find(candidate => isPointInButton(candidate, screenX, screenY));
     if (button) {
@@ -29,23 +47,36 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
       return;
     }
 
-    const direction = getDirectionControlAt(screenX, screenY);
-    if (direction && canMove()) {
-      canvas.setPointerCapture(event.pointerId);
-      heldDirections.add(direction);
-      keysByPointer.set(event.pointerId, direction);
+    if (canMove() && isPointInDpad(screenX, screenY)) {
+      dpadPointers.set(event.pointerId, getDirectionsForDpad(screenX, screenY));
+      syncHeldDirections();
       return;
     }
     if (!canCast()) return;
+    castPointers.set(event.pointerId, { x: screenX, y: screenY });
     const camera = getCamera();
     onCast(screenX + camera.x, screenY + camera.y);
+  }
+
+  function onPointerMove(event) {
+    if (dpadPointers.has(event.pointerId)) {
+      const { screenX, screenY } = toScreenPoint(event);
+      dpadPointers.set(event.pointerId, getDirectionsForDpad(screenX, screenY));
+      syncHeldDirections();
+      return;
+    }
+    if (castPointers.has(event.pointerId)) {
+      const { screenX, screenY } = toScreenPoint(event);
+      castPointers.set(event.pointerId, { x: screenX, y: screenY });
+    }
   }
 
   function onKeyDown(event) {
     const direction = keyDirections[event.key];
     if (direction) {
       event.preventDefault();
-      heldDirections.add(direction);
+      heldKeys.add(direction);
+      syncHeldDirections();
     }
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -79,32 +110,45 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
 
   function onKeyUp(event) {
     const direction = keyDirections[event.key];
-    if (direction) heldDirections.delete(direction);
+    if (direction) {
+      heldKeys.delete(direction);
+      syncHeldDirections();
+    }
   }
 
   function releaseControl(event) {
-    const direction = keysByPointer.get(event.pointerId);
-    if (!direction) return;
-    heldDirections.delete(direction);
-    keysByPointer.delete(event.pointerId);
+    castPointers.delete(event.pointerId);
+    if (dpadPointers.delete(event.pointerId)) syncHeldDirections();
+  }
+
+  function getCastTarget() {
+    let target = null;
+    for (const point of castPointers.values()) target = point;
+    return target;
   }
 
   function preventDefault(event) { event.preventDefault(); }
   function clear() {
+    heldKeys.clear();
+    dpadPointers.clear();
+    castPointers.clear();
     heldDirections.clear();
-    keysByPointer.clear();
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('pointerup', releaseControl);
   window.addEventListener('pointercancel', releaseControl);
+  window.addEventListener('blur', clear);
+  window.addEventListener('touchstart', preventDefault, { passive: false });
+  window.addEventListener('touchmove', preventDefault, { passive: false });
   window.addEventListener('contextmenu', preventDefault);
   window.addEventListener('dblclick', preventDefault);
   window.addEventListener('gesturestart', preventDefault, { passive: false });
   window.addEventListener('gesturechange', preventDefault, { passive: false });
   window.addEventListener('gestureend', preventDefault, { passive: false });
 
-  return { heldDirections, clear };
+  return { heldDirections, getCastTarget, clear };
 }
