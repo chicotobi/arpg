@@ -9,7 +9,7 @@ This is a dependency-free browser ARPG built with HTML Canvas and native JavaScr
 - `src/constants.js`: shared canvas and gameplay dimensions/constants.
 - `src/renderers.js`: Canvas drawing helpers for the wizard, monsters, fireballs, and scenery.
 - `src/input.js`: keyboard and touch pointer input.
-- `src/world.js`: scenery generation, arena bounds/camera helpers, and world-space drawing.
+- `src/world.js`: 8-biome palettes, per-stage scenery/hazard/ambient generation, bounds/camera and collision helpers (`getHazardAt`, `hitsStone`), and world-space drawing.
 - `src/ui.js`: canvas button layout, hit testing, drawing, and touch D-pad controls.
 - `src/hud.js`: status bar, minimap, and START / PAUSE / LIBRARY / UPGRADE / GAME OVER / VICTORY overlays, all text in the pixel font.
 - `src/pixelfont.js`: 3x5 bitmap font (`drawPixelText`, `measurePixelText`) used for all canvas text; never use `ctx.fillText`.

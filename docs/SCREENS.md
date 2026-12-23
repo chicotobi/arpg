@@ -9,8 +9,8 @@ moves between them, and which state each transition changes.
 
 | Screen | What is shown | World | Buttons / keys |
 |---|---|---|---|
-| **START** | Opaque menu, logo; a new run offers FIRE, ICE, and LIGHTNING in a three-sector circle (without UPGRADE or MONSTER LIBRARY); once a run has started, a caption under START / RESUME with its element, stage, monsters defeated and deaths; after clearing a stage also "STAGE N CLEAR!" under the logo | frozen | choose magic (click / tap or 1–3) for a new run; once a run has started: START NEXT LEVEL / RESUME (Enter / Space), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
-| **GAME** | Arena, top status bar (hearts, element/stage, XP bar, level), minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
+| **START** | Opaque menu, logo; a new run offers FIRE, ICE, and LIGHTNING in a three-sector circle (without UPGRADE or MONSTER LIBRARY); once a run has started, a caption under START / RESUME with its element, stage, monsters defeated and deaths; after clearing a stage also "STAGE N CLEAR!" and "NEXT: <BIOME>" under the logo | frozen | choose magic (click / tap or 1–3) for a new run; once a run has started: START NEXT LEVEL / RESUME (Enter / Space), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
+| **GAME** | Biome arena (scenery, hazards, ambient particles), top status bar (hearts, biome/stage or SANCTUM, XP bar, level), biome-tinted minimap, boss bar under the status bar | running | move (WASD / arrows / touch pad), cast (click / tap), PAUSE (Esc or the top-right pause icon) |
 | **PAUSE** | Opaque menu, logo, left-aligned run stats under the logo (time, monsters defeated, deaths), caption under RESUME with element and stage | frozen | RESUME (Enter / Esc), UPGRADE, MONSTER LIBRARY (L), RESTART GAME |
 | **LIBRARY** | Opaque screen with all monsters; undiscovered ones as silhouettes | frozen | BACK (Enter / Esc) |
 | **UPGRADE** | Opaque screen with four upgrades tailored to the chosen magic: fire (RANGE, NUMBER, COOLDOWN, DAMAGE), ice (CHILL, PIERCE, COOLDOWN, FROSTBITE: damage and chilled-target bonus), or lightning (ARC, JUMPS, RECHARGE, VOLTAGE) | frozen | spend a skillpoint by clicking a choice or pressing 1–4; BACK (Esc) |
@@ -126,7 +126,7 @@ stateDiagram-v2
 | Lifetime | Variables | Reset by |
 |---|---|---|
 | Frame | `lastTime`, `cameraX/Y`, held directions (input) | every frame / `input.clear()` |
-| Stage | `monsters`, `projectiles`, `lightningArcs`, `enemyFireballs`, `spellCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
+| Stage | `world`, `monsters`, `projectiles`, `lightningArcs`, `enemyFireballs`, `spellCooldown`, `heartContainer`, player `x/y/hurtTimer` | `startStage()` |
 | Attempt | `player.health`, `defeated`, `levelComplete` | `resetRun()` |
 | Run | `element`, `player.level/xp/upgrades/maxHealth`, `skillPoints`, `score`, `deaths`, `runTime`, `discoveredMonsters`, `runStarted` | `resetRun()` without `keepProgress` |
 
