@@ -123,13 +123,13 @@ function frame(now) {
   const dt = state.lastTime ? Math.min((now - state.lastTime) / 1000, 0.05) : 0;
   state.lastTime = now;
   updateCanvasLabel();
-  updateCombat(state, dt, input.heldDirections);
+  updateCombat(state, dt, input.moveVector);
   if (getScreen(state) === 'game' && !state.heartContainer) {
     const target = input.getCastTarget();
     if (target) castSpell(state, target.x + state.cameraX, target.y + state.cameraY);
   }
   if (getScreen(state) === 'game') drawWorld(ctx, state, state.world);
-  drawHud(ctx, state, state.world, input.heldDirections);
+  drawHud(ctx, state, state.world, input.moveVector);
   requestAnimationFrame(frame);
 }
 

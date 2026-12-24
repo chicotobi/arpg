@@ -1,5 +1,5 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from './constants.js';
-import { getCanvasButtons, getDirectionsForDpad, isPointInButton, isPointInDpad } from './ui.js';
+import { getCanvasButtons, getDpadVector, isPointInButton, isPointInDpad } from './ui.js';
 import { ELEMENT_KEYS } from './upgrades.js';
 
 const keyDirections = {
@@ -10,18 +10,18 @@ const keyDirections = {
 };
 
 export function createInput({ canvas, getCamera, getState, canCast, canMove, onCast, onAction, onPause, isChoosing, onChoose, onButton }) {
-  const heldDirections = new Set();
+  const moveVector = { x: 0, y: 0 };
   const heldKeys = new Set();
   const dpadPointers = new Map();
   const castPointers = new Map();
 
-  function syncHeldDirections() {
-    heldDirections.clear();
-    for (const dir of heldKeys) heldDirections.add(dir);
-    for (const dirs of dpadPointers.values()) {
-      for (const dir of dirs) heldDirections.add(dir);
-    }
-  }
+  function syncMoveVector() {
+    const h=k=>heldKeys.has(k)?1:0;
+    let x=h("right")-h("left"),y=h("down")-h("up");
+    let l=Math.hypot(x,y);if(l){x/=l;y/=l;}
+    for(const v of dpadPointers.values()){x+=v.x;y+=v.y;}
+    l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
+    moveVector.x=x;moveVector.y=y;}
 
   function toScreenPoint(event) {
     const b = canvas.getBoundingClientRect();
@@ -48,8 +48,8 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     }
 
     if (canMove() && isPointInDpad(screenX, screenY)) {
-      dpadPointers.set(event.pointerId, getDirectionsForDpad(screenX, screenY));
-      syncHeldDirections();
+      dpadPointers.set(event.pointerId, getDpadVector(screenX, screenY));
+      syncMoveVector();
       return;
     }
     if (!canCast()) return;
@@ -61,8 +61,8 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
   function onPointerMove(event) {
     if (dpadPointers.has(event.pointerId)) {
       const { screenX, screenY } = toScreenPoint(event);
-      dpadPointers.set(event.pointerId, getDirectionsForDpad(screenX, screenY));
-      syncHeldDirections();
+      dpadPointers.set(event.pointerId, getDpadVector(screenX, screenY));
+      syncMoveVector();
       return;
     }
     if (castPointers.has(event.pointerId)) {
@@ -76,7 +76,7 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     if (direction) {
       event.preventDefault();
       heldKeys.add(direction);
-      syncHeldDirections();
+      syncMoveVector();
     }
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -112,13 +112,13 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     const direction = keyDirections[event.key];
     if (direction) {
       heldKeys.delete(direction);
-      syncHeldDirections();
+      syncMoveVector();
     }
   }
 
   function releaseControl(event) {
     castPointers.delete(event.pointerId);
-    if (dpadPointers.delete(event.pointerId)) syncHeldDirections();
+    if (dpadPointers.delete(event.pointerId)) syncMoveVector();
   }
 
   function getCastTarget() {
@@ -132,7 +132,7 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
     heldKeys.clear();
     dpadPointers.clear();
     castPointers.clear();
-    heldDirections.clear();
+    moveVector.x = 0; moveVector.y = 0;
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -150,5 +150,5 @@ export function createInput({ canvas, getCamera, getState, canCast, canMove, onC
   window.addEventListener('gesturechange', preventDefault, { passive: false });
   window.addEventListener('gestureend', preventDefault, { passive: false });
 
-  return { heldDirections, getCastTarget, clear };
+  return { moveVector, getCastTarget, clear };
 }

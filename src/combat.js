@@ -109,15 +109,15 @@ function chainLightning(state, firstTarget, damage, jumps) {
   }
 }
 
-function movePlayer(state, dt, heldDirections) {
+function movePlayer(state, dt, move) {
   const { player } = state;
-  const dx = (heldDirections.has('right') ? 1 : 0) - (heldDirections.has('left') ? 1 : 0);
-  const dy = (heldDirections.has('down') ? 1 : 0) - (heldDirections.has('up') ? 1 : 0);
-  const length = Math.hypot(dx, dy) || 1;
+  const dx = move.x ?? 0;
+  const dy = move.y ?? 0;
+  const mag = Math.hypot(dx, dy), sc = mag > 1 ? 1 / mag : 1;
   const hazard = getHazardAt(state.world, player.x, player.y);
   const speed = PLAYER_SPEED * (hazard === 'mud' ? 0.65 : 1);
-  const targetVx = dx / length * speed;
-  const targetVy = dy / length * speed;
+  const targetVx = dx * sc * speed;
+  const targetVy = dy * sc * speed;
   if (hazard === 'ice') {
     const blend = Math.min(1, dt * 4);
     player.vx = (player.vx ?? 0) + (targetVx - (player.vx ?? 0)) * blend;
@@ -128,8 +128,8 @@ function movePlayer(state, dt, heldDirections) {
   }
   player.x += player.vx * dt;
   player.y += player.vy * dt;
-  if (dx !== 0) player.facing = dx;
-  player.walkTime = dx || dy ? (player.walkTime ?? 0) + dt : 0;
+  if (Math.abs(dx) > 0.1) player.facing = dx < 0 ? -1 : 1;
+  player.walkTime = mag > 0 ? (player.walkTime ?? 0) + dt * Math.max(0.4, Math.min(1, mag)) : 0;
   resolveObstacles(player, state.world, PLAYER_RADIUS);
   clampToArena(player);
   centerCamera(state);
@@ -230,11 +230,11 @@ function collectHeartContainer(state) {
   advanceLevel(state);
 }
 
-export function updateCombat(state, dt, heldDirections) {
+export function updateCombat(state, dt, move) {
   if (getScreen(state) !== 'game') return;
 
   state.runTime += dt;
-  movePlayer(state, dt, heldDirections);
+  movePlayer(state, dt, move);
   state.player.hurtTimer = Math.max(0, state.player.hurtTimer - dt);
   state.player.castTimer = Math.max(0, (state.player.castTimer ?? 0) - dt);
   state.spellCooldown = Math.max(0, state.spellCooldown - dt);
