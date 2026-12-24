@@ -14,6 +14,8 @@ LOGO.src = './logo.png';
 const MINIMAP_SCALE = 10;
 const MINIMAP = { width: WORLD_WIDTH / MINIMAP_SCALE, height: WORLD_HEIGHT / MINIMAP_SCALE };
 const minimapTerrainCache = new Map();
+const MINIMAP_ALPHA = 0.5;
+let minimapLayer = null;
 
 // Terrain never changes within a stage palette, so it is rendered once into an offscreen canvas.
 function minimapTerrain(world, ground) {
@@ -50,8 +52,12 @@ function minimapTerrain(world, ground) {
   return canvas;
 }
 
-function drawMinimap(ctx, state, world, ground) {
+function drawMinimap(out, state, world, ground) {
   const frame = { x: VIEW_WIDTH - MINIMAP.width - 10, y: VIEW_HEIGHT - MINIMAP.height - 10, width: MINIMAP.width + 6, height: MINIMAP.height + 6 };
+  if(!minimapLayer){minimapLayer=document.createElement("canvas");minimapLayer.width=frame.width+2;minimapLayer.height=frame.height+2;}
+  const ctx=minimapLayer.getContext("2d");
+  ctx.clearRect(0,0,minimapLayer.width,minimapLayer.height);
+  ctx.save();ctx.translate(-frame.x,-frame.y);
   const map = { x: frame.x + 3, y: frame.y + 3 };
   const mapX = (worldX) => map.x + Math.floor(worldX / MINIMAP_SCALE);
   const mapY = (worldY) => map.y + Math.floor(worldY / MINIMAP_SCALE);
@@ -126,6 +132,9 @@ function drawMinimap(ctx, state, world, ground) {
   ctx.fillRect(px - 1, py, 3, 1);
   ctx.fillStyle = '#ffe45c';
   ctx.fillRect(px, py, 1, 1);
+  ctx.restore();
+  out.save();out.globalAlpha=MINIMAP_ALPHA;
+  out.drawImage(minimapLayer,frame.x,frame.y);out.restore();
 }
 
 // 7x6 pixel-art heart; each row is a bitmask of filled columns.

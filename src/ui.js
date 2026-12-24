@@ -329,8 +329,15 @@ function fillPixelCircle(ctx, cx, cy, r) {
     ctx.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
   }
 }
-export function drawDirectionControls(ctx, moveVector) {
+const DPAD_ALPHA = 0.5;
+let dpadLayer = null;
+export function drawDirectionControls(out, moveVector) {
   const { cx, cy, outer, knobTravel } = DPAD;
+  const ox=cx-outer,oy=cy-outer,sz=outer*2+4;
+  if(!dpadLayer){dpadLayer=document.createElement("canvas");dpadLayer.width=sz;dpadLayer.height=sz;}
+  const ctx=dpadLayer.getContext("2d");
+  ctx.clearRect(0,0,sz,sz);
+  ctx.save();ctx.translate(-ox,-oy);
   const vx = moveVector?.x ?? 0, vy = moveVector?.y ?? 0;
   const active = vx !== 0 || vy !== 0;
   const c = (x, y, r, f) => { ctx.fillStyle = f; fillPixelCircle(ctx, x, y, r); };
@@ -352,4 +359,7 @@ export function drawDirectionControls(ctx, moveVector) {
   ctx.fillRect(kx - 2, ky - 5, 5, 1); ctx.fillRect(kx - 5, ky - 2, 1, 5);
   ctx.fillStyle = active ? '#ffe45c' : '#8a8a8a';
   ctx.fillRect(kx - 1, ky - 1, 3, 3);
+  ctx.restore();
+  out.save();out.globalAlpha=DPAD_ALPHA;
+  out.drawImage(dpadLayer,ox,oy);out.restore();
 }
