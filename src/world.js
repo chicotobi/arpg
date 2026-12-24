@@ -1,6 +1,6 @@
 import { PLAYER_START_X, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 import { drawPixelText } from './pixelfont.js';
-import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawMonster, drawParticle, drawStone, drawTreeTop, drawTreeTrunk, drawWizard } from './renderers.js';
 const PROJECTILE_DRAWERS = { fire: drawFireball, ice: drawIceShard, lightning: drawLightningBolt };
 
 const BIOMES = {
@@ -202,11 +202,14 @@ export function drawWorld(ctx, state, world) {
     ctx.fillStyle = outer; ctx.fillRect(sx - r, sy - Math.round(r * 0.7), r * 2, Math.round(r * 1.4));
     ctx.fillStyle = inner; ctx.fillRect(sx - r + 3, sy - Math.round(r * 0.7) + 2, r * 2 - 6, Math.round(r * 1.4) - 4);
   }
+  const visibleTrees = [];
   for (const tree of world.trees) {
     const screenX = tree.x - state.cameraX;
     const screenY = tree.y - state.cameraY;
-    if (screenX >= -16 && screenX < VIEW_WIDTH + 16 && screenY >= -16 && screenY < VIEW_HEIGHT + 16) {
-      drawTree(ctx, toScreen(tree, state), ground);
+    if (screenX >= -16 && screenX < VIEW_WIDTH + 16 && screenY >= -16 && screenY < VIEW_HEIGHT + 18) {
+      const screenTree = toScreen(tree, state);
+      visibleTrees.push(screenTree);
+      drawTreeTrunk(ctx, screenTree, ground);
     }
   }
   for (const stone of world.stones) {
@@ -243,6 +246,9 @@ export function drawWorld(ctx, state, world) {
       toX: Math.round(arc.toX - state.cameraX),
       toY: Math.round(arc.toY - state.cameraY),
     });
+  }
+  for (const tree of visibleTrees) {
+    drawTreeTop(ctx, tree, ground);
   }
   for (const particle of state.particles) {
     drawParticle(ctx, toScreen(particle, state));
