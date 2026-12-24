@@ -334,7 +334,7 @@ function drawUpgradeChoice(ctx, state) {
   });
 }
 
-export function drawHud(ctx, state, world, heldDirections) {
+export function drawHud(ctx, state, world, moveVector) {
   const screen = getScreen(state);
   const buttons = getCanvasButtons(state);
   if (screen === 'game') {
@@ -342,7 +342,7 @@ export function drawHud(ctx, state, world, heldDirections) {
     drawMinimap(ctx, state, world, groundPalette(state.stage));
     drawOverlay(ctx, state);
     buttons.forEach(button => drawCanvasButton(ctx, button));
-    drawDirectionControls(ctx, heldDirections);
+    drawDirectionControls(ctx, moveVector);
     return;
   }
   if (screen === 'upgrade') drawUpgradeChoice(ctx, state);

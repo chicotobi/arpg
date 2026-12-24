@@ -22,16 +22,6 @@ const BUTTON_COLORS = {
 // The caption sits just below the first button's shadow, clear of the UPGRADE badge (which pokes 7px up).
 export const MENU = { x: 162, width: 150, y: 20, captionGap: 20, gap: 10, restartY: 148 };
 export const menuCaptionY = () => MENU.y + BUTTON_HEIGHT + 5;
-// One plus-shaped touch pad; the four arm rects are both the drawing and the hit areas.
-const DPAD = { cx: 34, cy: 146, arm: 20 };
-const half = DPAD.arm / 2;
-const DPAD_OUTER = DPAD.arm * 1.5;
-const DIRECTION_CONTROLS = [
-  { direction: 'up', x: DPAD.cx - half, y: DPAD.cy - half - DPAD.arm },
-  { direction: 'left', x: DPAD.cx - half - DPAD.arm, y: DPAD.cy - half },
-  { direction: 'right', x: DPAD.cx + half, y: DPAD.cy - half },
-  { direction: 'down', x: DPAD.cx - half, y: DPAD.cy + half },
-].map(control => ({ ...control, width: DPAD.arm, height: DPAD.arm }));
 
 function centeredButton(label, action, y, color = 'green') {
   const width = Math.max(64, measurePixelText(label, LABEL_SCALE) + 24);
@@ -117,31 +107,6 @@ export function isPointInButton(button, x, y) {
   }
   const { x: bx, y: by, width, height } = button.hit ?? button;
   return x >= bx && x <= bx + width && y >= by && y <= by + height;
-}
-
-export function isPointInDpad(x, y) {
-  return Math.abs(x - DPAD.cx) <= DPAD_OUTER && Math.abs(y - DPAD.cy) <= DPAD_OUTER;
-}
-
-export function getDirectionsForDpad(x, y) {
-  let dx = x - DPAD.cx;
-  let dy = y - DPAD.cy;
-  if (dx === 0 && dy === 0) return [];
-  if (Math.abs(dx) < half && Math.abs(dy) < half) {
-    return [Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')];
-  }
-  const maxAbs = Math.max(Math.abs(dx), Math.abs(dy));
-  if (maxAbs > DPAD_OUTER) {
-    const scale = DPAD_OUTER / maxAbs;
-    dx *= scale;
-    dy *= scale;
-  }
-  const directions = [];
-  if (dx <= -half) directions.push('left');
-  else if (dx >= half) directions.push('right');
-  if (dy <= -half) directions.push('up');
-  else if (dy >= half) directions.push('down');
-  return directions;
 }
 
 // Rect with 2px rounded (notched) corners.
@@ -342,69 +307,49 @@ function drawArrow(ctx, direction, cx, cy) {
   }
 }
 
-export function drawDirectionControls(ctx, heldDirections) {
-  const outer = DPAD.arm * 1.5;
-  const left = DPAD.cx - outer;
-  const top = DPAD.cy - outer;
-  const size = outer * 2;
-  const crossRects = (grow, dx = 0, dy = 0) => [
-    [DPAD.cx - half - grow + dx, top - grow + dy, DPAD.arm + grow * 2, size + grow * 2],
-    [left - grow + dx, DPAD.cy - half - grow + dy, size + grow * 2, DPAD.arm + grow * 2],
-  ];
-
-  // Drop shadow, dark outline, then the body: drawn as two overlapping bars so the cross stays one shape.
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-  for (const r of crossRects(1, 2, 2)) ctx.fillRect(...r);
-  ctx.fillStyle = HUD_DARK;
-  for (const r of crossRects(1)) ctx.fillRect(...r);
-  ctx.fillStyle = 'rgba(28, 28, 28, 0.9)';
-  for (const r of crossRects(0)) ctx.fillRect(...r);
-
-  for (const control of DIRECTION_CONTROLS) {
-    const pressed = heldDirections.has(control.direction);
-    const { x, y, width: w, height: h } = control;
-    if (pressed) {
-      ctx.fillStyle = '#444444';
-      ctx.fillRect(x, y, w, h);
-    }
-    // Bevel only on the outer edges of each arm: light top/left, dark bottom/right (swapped when held).
-    const light = pressed ? HUD_DARK : HUD_LIGHT;
-    const dark = pressed ? HUD_LIGHT : HUD_DARK;
-    ctx.fillStyle = light;
-    if (control.direction !== 'down') ctx.fillRect(x, y, w, 1);
-    if (control.direction !== 'right') ctx.fillRect(x, y, 1, h);
-    ctx.fillStyle = dark;
-    if (control.direction !== 'up') ctx.fillRect(x, y + h - 1, w, 1);
-    if (control.direction !== 'left') ctx.fillRect(x + w - 1, y, 1, h);
-
-    const inset = pressed ? 1 : 0;
-    const ax = x + w / 2 + inset;
-    const ay = y + h / 2 + inset;
-    ctx.fillStyle = HUD_DARK;
-    drawArrow(ctx, control.direction, ax + 1, ay + 1);
-    ctx.fillStyle = pressed ? '#ffe45c' : HUD_LIGHT;
-    drawArrow(ctx, control.direction, ax, ay);
+const DPAD = { cx: 34, cy: 146, outer: 30, hitRadius: 34, deadzone: 3, maxRadius: 24, knobTravel: 17 };
+const DPAD_ARROWS = [
+  { direction: 'up', x: DPAD.cx, y: DPAD.cy - 22, active: (v) => v.y < -0.35 },
+  { direction: 'down', x: DPAD.cx, y: DPAD.cy + 22, active: (v) => v.y > 0.35 },
+  { direction: 'left', x: DPAD.cx - 22, y: DPAD.cy, active: (v) => v.x < -0.35 },
+  { direction: 'right', x: DPAD.cx + 22, y: DPAD.cy, active: (v) => v.x > 0.35 },
+];
+export function isPointInDpad(x, y) {
+  return Math.hypot(x - DPAD.cx, y - DPAD.cy) <= DPAD.hitRadius;
+}
+export function getDpadVector(x, y) {
+  const dx = x - DPAD.cx, dy = y - DPAD.cy, d = Math.hypot(dx, dy);
+  if (d <= DPAD.deadzone) return { x: 0, y: 0 };
+  const m = Math.min(1, (d - DPAD.deadzone) / (DPAD.maxRadius - DPAD.deadzone));
+  return { x: dx / d * m, y: dy / d * m };
+}
+function fillPixelCircle(ctx, cx, cy, r) {
+  for (let dy = -r; dy <= r; dy++) {
+    const dx = Math.floor(Math.sqrt(r * r - dy * dy));
+    ctx.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
   }
-
-  ctx.fillStyle = '#444444';
-  for (let i = 0; i < half; i++) {
-    const span = DPAD.arm - i * 2;
-    if (heldDirections.has('up')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, span, 1);
-    if (heldDirections.has('down')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy + half - 1 - i, span, 1);
-    if (heldDirections.has('left')) ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, 1, span);
-    if (heldDirections.has('right')) ctx.fillRect(DPAD.cx + half - 1 - i, DPAD.cy - half + i, 1, span);
+}
+export function drawDirectionControls(ctx, moveVector) {
+  const { cx, cy, outer, knobTravel } = DPAD;
+  const vx = moveVector?.x ?? 0, vy = moveVector?.y ?? 0;
+  const active = vx !== 0 || vy !== 0;
+  const c = (x, y, r, f) => { ctx.fillStyle = f; fillPixelCircle(ctx, x, y, r); };
+  c(cx + 2, cy + 2, outer, 'rgba(0,0,0,0.5)');
+  c(cx, cy, outer, HUD_DARK);
+  c(cx, cy, outer - 1, 'rgba(255,244,214,0.45)');
+  c(cx, cy, outer - 2, 'rgba(28,28,28,0.9)');
+  c(cx, cy, knobTravel, 'rgba(0,0,0,0.35)');
+  for (const a of DPAD_ARROWS) {
+    ctx.fillStyle = HUD_DARK; drawArrow(ctx, a.direction, a.x + 1, a.y + 1);
+    ctx.fillStyle = a.active({ x: vx, y: vy }) ? '#ffe45c' : HUD_LIGHT;
+    drawArrow(ctx, a.direction, a.x, a.y);
   }
-  ctx.fillStyle = HUD_DARK;
-  for (let i = 0; i < DPAD.arm; i++) {
-    ctx.fillRect(DPAD.cx - half + i, DPAD.cy - half + i, 1, 1);
-    ctx.fillRect(DPAD.cx + half - 1 - i, DPAD.cy - half + i, 1, 1);
-  }
-  // Recessed hub in the middle of the cross.
-  ctx.fillStyle = HUD_DARK;
-  ctx.fillRect(DPAD.cx - 3, DPAD.cy - 3, 6, 6);
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(DPAD.cx - 2, DPAD.cy - 2, 4, 4);
-  ctx.fillStyle = 'rgba(255, 244, 214, 0.35)';
-  ctx.fillRect(DPAD.cx - 2, DPAD.cy + 2, 4, 1);
-  ctx.fillRect(DPAD.cx + 2, DPAD.cy - 2, 1, 5);
+  const kx = cx + Math.round(vx * knobTravel), ky = cy + Math.round(vy * knobTravel);
+  c(kx + 1, ky + 2, 8, 'rgba(0,0,0,0.55)');
+  c(kx, ky, 8, HUD_DARK);
+  c(kx, ky, 7, active ? '#525252' : '#383838');
+  ctx.fillStyle = active ? '#ffe45c' : HUD_LIGHT;
+  ctx.fillRect(kx - 2, ky - 5, 5, 1); ctx.fillRect(kx - 5, ky - 2, 1, 5);
+  ctx.fillStyle = active ? '#ffe45c' : '#8a8a8a';
+  ctx.fillRect(kx - 1, ky - 1, 3, 3);
 }
